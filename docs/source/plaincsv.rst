@@ -76,14 +76,17 @@ As you can see, pyexcel-io not only reads the csv file back but also
 recognizes the data types: `int`, `float`, `date` and `datetime`. However, it
 does give your cpu some extra job. When you are handling a large csv file and
 the cpu budget is of your concern, you may switch off the type detection feature.
-For example, let's switch all off:
-  
+For example, disable float and date/time detection. Integer detection is
+still enabled:
+
     >>> data = get_data("your_file.csv", auto_detect_float=False, auto_detect_datetime=False)
-	>>> import json
+    >>> import json
     >>> json.dumps(data['your_file.csv'])
     '[[1, "2.0", "3.0"], ["2016-05-04", "2016-05-04 17:39:12", "2016-05-04 17:40:12.000100"]]'
 
-In addition to `auto_detect_float` and `auto_detect_datetime`, there is another flag named `auto_detect_int`, which becomes active only if `auto_detect_float` is `True`. Now, let's play a bit with `auto_detect_int`:
+The reader tries integer detection before float detection. The
+``auto_detect_int`` flag is independent of ``auto_detect_float``. Disabling
+integer detection alone still allows float detection:
 
     >>> data = get_data("your_file.csv", auto_detect_int=False)
     >>> pprint.pprint(data['your_file.csv'])
@@ -92,7 +95,38 @@ In addition to `auto_detect_float` and `auto_detect_datetime`, there is another 
       datetime.datetime(2016, 5, 4, 17, 39, 12),
       datetime.datetime(2016, 5, 4, 17, 40, 12, 100)]]
 
-As you see, all numeric data are identified as float type. If you looked a few paragraphs above, you would notice `auto_detect_int` affected [1, 2, ..] in the first row.
+To disable all three type detectors, set all three flags to ``False``:
+
+    >>> data = get_data("your_file.csv", auto_detect_int=False,
+    ...                 auto_detect_float=False, auto_detect_datetime=False)
+    >>> json.dumps(data['your_file.csv'])
+    '[["1", "2.0", "3.0"], ["2016-05-04", "2016-05-04 17:39:12", "2016-05-04 17:40:12.000100"]]'
+
+Preserve text identifiers
+*************************
+
+Some digit-only fields are identifiers rather than numbers. For example,
+download the fictional `five-row identifier CSV <https://spreadsheettoapp.ai/examples/csv-workbook-identifier-handoff.csv>`_
+and save it as ``csv-workbook-identifier-handoff.csv``. The default reader
+preserves the zero-prefixed identifiers in this file but infers numeric
+types for other identifiers. Disable the three detectors to keep every
+identifier as its original text, then convert other columns explicitly
+if arithmetic is required.
+
+.. code-block:: python
+
+    from pyexcel_io import get_data
+
+    filename = "csv-workbook-identifier-handoff.csv"
+    inferred = get_data(filename)[filename]
+    print([row[0] for row in inferred[1:]])
+    # ['001', 1, '010', 10, 9876543210987654]
+
+    preserved = get_data(filename, auto_detect_int=False,
+                         auto_detect_float=False,
+                         auto_detect_datetime=False)[filename]
+    print([row[0] for row in preserved[1:]])
+    # ['001', '1', '010', '10', '9876543210987654']
 
 Write a csv to memory
 --------------------------------------------------------------------------------
