@@ -6,6 +6,7 @@ releases:
     details:
     - "`#56`: fix regex error when loading multi-file CSV from a directory with special\
       \ characters (e.g. '++') in its name."
+    - "Clarify the CSV type-detection flags and how to preserve text identifiers."
   version: 0.6.8
   date: 28.06.2026
 - changes:
