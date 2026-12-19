@@ -32,6 +32,9 @@ def detect_date_value(cell_text):
         elif len(cell_text) == 19:
             ret = datetime.datetime.strptime(cell_text, "%Y-%m-%d %H:%M:%S")
         elif len(cell_text) > 19:
+            # Only discard excess fractional digits, never offsets or text.
+            if len(cell_text) > 26 and not cell_text[26:].isdecimal():
+                return None
             ret = datetime.datetime.strptime(
                 cell_text[0:26], "%Y-%m-%d %H:%M:%S.%f"
             )
