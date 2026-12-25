@@ -8,6 +8,14 @@ Change log
 
 #. Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
 
+0.6.9 - tbd
+--------------------------------------------------------------------------------
+
+**fixed**
+
+#. Apply the ODS integer precision limit to negative values as well as positive
+   values.
+
 0.6.8 - 28.06.2026
 --------------------------------------------------------------------------------
 
