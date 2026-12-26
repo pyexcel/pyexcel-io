@@ -8,6 +8,7 @@ releases:
   - action: updated
     details:
     - Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
+    - Preserve blank records, quoted newlines, and trailing whitespace in UTF-8 memory-mapped CSV and TSV input.
   - action: fixed
     details:
     - Honor pep_0515_off for signed numbers and underscores in fractional and exponent parts.
