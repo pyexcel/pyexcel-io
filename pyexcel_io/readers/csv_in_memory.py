@@ -1,4 +1,5 @@
 import re
+import csv
 
 import pyexcel_io._compact as compact
 from pyexcel_io import constants
@@ -7,6 +8,16 @@ from pyexcel_io.plugin_api import IReader
 from pyexcel_io.readers.csv_sheet import CSVinMemoryReader
 
 DEFAULT_SHEET_SEPARATOR_FORMATTER = f"---{constants.DEFAULT_NAME}---%s"
+CSV_FORMAT_KEYWORDS = (
+    "dialect",
+    "delimiter",
+    "doublequote",
+    "escapechar",
+    "quotechar",
+    "quoting",
+    "skipinitialspace",
+    "strict",
+)
 
 
 class MemoryReader(IReader):
@@ -38,19 +49,29 @@ class MemoryReader(IReader):
                 if sheet == "":  # skip empty named sheet
                     continue
 
-                lines = sheet.split(self.__line_terminator)
-                result = re.match(constants.SEPARATOR_MATCHER, lines[0])
-                new_content = "\n".join(lines[1:])
-                new_sheet = NamedContent(
-                    result.group(1), compact.StringIO(new_content)
-                )
-                named_contents.append(new_sheet)
+                named_contents.append(self.__get_named_content(sheet))
             self.content_array = named_contents
 
         else:
             if hasattr(file_stream, "seek"):
                 file_stream.seek(0)
             self.content_array = [NamedContent(self.file_type, file_stream)]
+
+    def __get_named_content(self, sheet):
+        if not self.__line_terminator.endswith("\n"):
+            # csv.reader reads line by line, so it needs real line breaks
+            sheet = sheet.replace(self.__line_terminator, "\n")
+        stream = compact.StringIO(sheet)
+        # csv.writer quotes the sheet name if it has a delimiter or a quote,
+        # hence the first row has to be parsed as csv too
+        csv_format = {
+            key: value
+            for key, value in self.keywords.items()
+            if key in CSV_FORMAT_KEYWORDS
+        }
+        header = next(csv.reader(stream, **csv_format))
+        result = re.match(constants.SEPARATOR_MATCHER, header[0], re.DOTALL)
+        return NamedContent(result.group(1), compact.StringIO(stream.read()))
 
     def read_sheet(self, index):
         reader = CSVinMemoryReader(self.content_array[index], **self.keywords)
