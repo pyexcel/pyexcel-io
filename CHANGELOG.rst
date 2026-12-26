@@ -1,7 +1,7 @@
 Change log
 ================================================================================
 
-0.6.9 - tbd
+0.6.9 - 26.12.2026
 --------------------------------------------------------------------------------
 
 **updated**
@@ -22,12 +22,6 @@ Change log
    values.
 #. Read empty sheets in CSVZ and TSVZ archives even when chardet returns no
    encoding.
-
-0.6.9 - tbd
---------------------------------------------------------------------------------
-
-**updated**
-
 #. Preserve fractional seconds when reading and writing ODS time values.
 
 0.6.8 - 28.06.2026
