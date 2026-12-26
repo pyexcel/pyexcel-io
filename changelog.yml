@@ -8,6 +8,8 @@ releases:
   - action: updated
     details:
     - Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
+    - Sort multi-sheet CSV and TSV files numerically by sheet index and escape
+      glob metacharacters in file paths.
   - action: fixed
     details:
     - Honor pep_0515_off for signed numbers and underscores in fractional and exponent parts.

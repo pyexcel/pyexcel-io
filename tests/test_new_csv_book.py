@@ -2,7 +2,9 @@ import os
 from textwrap import dedent
 from unittest import TestCase
 
+import pytest
 import pyexcel_io.manager as manager
+from pyexcel_io import get_data, save_data
 from pyexcel_io.reader import Reader
 from pyexcel_io.writer import Writer
 from pyexcel_io._compact import OrderedDict
@@ -402,3 +404,54 @@ class TestTSVMemoryWriter(TestMemoryWriter):
            7\t8\t9
         """
     ).strip("\n")
+
+
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+def test_multiple_sheets_numeric_order(tmp_path, file_type):
+    book_path = tmp_path / ("book." + file_type)
+    sheets = OrderedDict((f"sheet_{i}", [[i]]) for i in range(12))
+    save_data(str(book_path), sheets)
+
+    result = get_data(str(book_path))
+    assert list(result.keys()) == [f"sheet_{i}" for i in range(12)]
+    assert result == sheets
+
+    assert get_data(str(book_path), sheet_index=2) == {"sheet_2": [[2]]}
+    assert get_data(str(book_path), sheet_index=10) == {"sheet_10": [[10]]}
+
+
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+def test_multiple_sheets_special_path_characters(tmp_path, file_type):
+    special_dir = tmp_path / "data[1]+(a)"
+    special_dir.mkdir()
+    book_path = special_dir / ("report[2]." + file_type)
+    sheets = OrderedDict(
+        [
+            ("first", [[1, 2]]),
+            ("part__b", [[3, 4]]),
+        ]
+    )
+    save_data(str(book_path), sheets)
+
+    for candidate in (str(book_path), str(book_path).replace(os.sep, "/")):
+        result = get_data(candidate)
+        assert list(result.keys()) == ["first", "part__b"]
+        assert result == sheets
+
+
+def test_multiple_sheets_non_numeric_suffix_fallback(tmp_path):
+    files = [
+        ("book__alpha__0.csv", "1\n"),
+        ("book__beta__10.csv", "10\n"),
+        ("book__gamma__2.csv", "2\n"),
+        ("book__extra__draft.csv", "99\n"),
+    ]
+    for name, content in files:
+        (tmp_path / name).write_text(content, encoding="utf-8")
+
+    result = get_data(str(tmp_path / "book.csv"))
+    assert list(result.keys()) == ["alpha", "gamma", "beta", "extra"]
+    assert result["alpha"] == [[1]]
+    assert result["gamma"] == [[2]]
+    assert result["beta"] == [[10]]
+    assert result["extra"] == [[99]]
