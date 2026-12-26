@@ -58,8 +58,8 @@ class MemoryReader(IReader):
             self.content_array = [NamedContent(self.file_type, file_stream)]
 
     def __get_named_content(self, sheet):
-        if not self.__line_terminator.endswith("\n"):
-            # csv.reader reads line by line, so it needs real line breaks
+        if self.__line_terminator not in ("\n", "\r\n"):
+            # csv.reader only knows the standard line breaks
             sheet = sheet.replace(self.__line_terminator, "\n")
         stream = compact.StringIO(sheet)
         # csv.writer quotes the sheet name if it has a delimiter or a quote,
