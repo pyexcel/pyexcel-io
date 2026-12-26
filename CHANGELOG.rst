@@ -7,6 +7,8 @@ Change log
 **updated**
 
 #. Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
+#. Sort multi-sheet CSV and TSV files numerically by sheet index and escape glob
+   metacharacters in file paths.
 #. Buffer only empty cells while reading rows and release trailing cells before
    yielding.
 #. Preserve blank records, quoted newlines, and trailing whitespace in UTF-8
