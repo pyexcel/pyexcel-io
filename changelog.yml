@@ -12,6 +12,7 @@ releases:
     details:
     - Honor pep_0515_off for signed numbers and underscores in fractional and exponent parts.
     - Apply the ODS integer precision limit to negative values as well as positive values.
+    - Read empty sheets in CSVZ and TSVZ archives even when chardet returns no encoding.
 - changes:
   - action: updated
     details:
