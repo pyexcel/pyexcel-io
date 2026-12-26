@@ -51,10 +51,8 @@ def detect_float_value(
         # e.g. 014325
         return None
 
-    if pep_0515_off:
-        pattern = "([0-9]+_)+[0-9]+.[0-9]*$"
-        if re.match(pattern, cell_text):
-            return None
+    if pep_0515_off and "_" in cell_text:
+        return None
 
     try:
         if ignore_nan_text:
@@ -78,10 +76,8 @@ def detect_int_value(cell_text, pep_0515_off=True):
     if cell_text.startswith("0") and len(cell_text) > 1:
         return None
 
-    if pep_0515_off:
-        pattern = "([0-9]+_)+[0-9]+$"
-        if re.match(pattern, cell_text):
-            return None
+    if pep_0515_off and "_" in cell_text:
+        return None
 
     try:
         return int(cell_text)
@@ -125,19 +121,24 @@ def date_value(value):
 
 
 def time_value(value):
-    """convert to time value according the specification"""
+    """Convert ODS time values, keeping fractions to microsecond precision."""
     import re
 
-    results = re.match(r"PT(\d+)H(\d+)M(\d+)S", value)
-    if results and len(results.groups()) == 3:
+    results = re.match(r"PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
+    if results:
         hour = int(results.group(1))
         minute = int(results.group(2))
         second = int(results.group(3))
+        fraction = results.group(4) or ""
+        microsecond = int(fraction.ljust(6, "0")[:6])
         if hour < 24:
-            ret = datetime.time(hour, minute, second)
+            ret = datetime.time(hour, minute, second, microsecond)
         else:
             ret = datetime.timedelta(
-                hours=hour, minutes=minute, seconds=second
+                hours=hour,
+                minutes=minute,
+                seconds=second,
+                microseconds=microsecond,
             )
     else:
         ret = None
@@ -194,7 +195,7 @@ def throw_exception(value):
 
 
 def ods_float_value(value):
-    if value > constants.MAX_INTEGER:
+    if abs(value) > constants.MAX_INTEGER:
         raise exceptions.IntegerAccuracyLossError("%s is too big" % value)
     return value
 
@@ -204,6 +205,8 @@ def ods_date_value(value):
 
 
 def ods_time_value(value):
+    if value.microsecond:
+        return value.strftime("PT%HH%MM%S.%fS")
     return value.strftime("PT%HH%MM%SS")
 
 
@@ -221,6 +224,13 @@ def ods_timedelta_value(cell):
     hours = cell.days * 24 + cell.seconds // 3600
     minutes = (cell.seconds // 60) % 60
     seconds = cell.seconds % 60
+    if cell.microseconds:
+        return "PT%02dH%02dM%02d.%06dS" % (
+            hours,
+            minutes,
+            seconds,
+            cell.microseconds,
+        )
     return "PT%02dH%02dM%02dS" % (hours, minutes, seconds)
 
 

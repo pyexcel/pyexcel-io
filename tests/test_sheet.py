@@ -1,3 +1,6 @@
+import gc
+import weakref
+
 import pyexcel_io.constants as constants
 from pyexcel_io.sheet import SheetReader, SheetWriter
 
@@ -53,3 +56,33 @@ def test_custom_skip_column_func():
     expected = [[2], [5]]
     eq_(expected, actual)
     reader.close()
+
+
+def test_release_trailing_empty_cells_before_yield():
+    class EmptyCell(str):
+        pass
+
+    discarded = []
+
+    class Reader(MyReader):
+        def column_iterator(self, row):
+            yield 1
+            yield None
+            yield ""
+            yield 0
+            for _ in range(3):
+                cell = EmptyCell()
+                discarded.append(weakref.ref(cell))
+                yield cell
+
+    rows = Reader([[]]).to_array()
+    eq_(next(rows), [1, None, "", 0])
+    gc.collect()
+    eq_([ref() for ref in discarded], [None, None, None])
+    rows.close()
+
+
+def test_skip_empty_rows_before_rendering():
+    rows = [[None, "", None], [0, None, ""], [None, False, ""]]
+    reader = MyReader(rows, skip_empty_rows=True, row_renderer=tuple)
+    eq_(list(reader.to_array()), [(0,), (None, False)])
