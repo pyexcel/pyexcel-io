@@ -4,7 +4,7 @@ import zipfile
 from unittest import TestCase
 
 import pyexcel_io.manager as manager
-from pyexcel_io import save_data
+from pyexcel_io import get_data, save_data
 from pyexcel_io.reader import Reader
 from pyexcel_io.writer import Writer
 from pyexcel_io._compact import OrderedDict
@@ -50,6 +50,11 @@ class TestCSVZ(TestCase):
         data = zipreader.read_all()
         self.assertEqual(list(data["pyexcel_sheet1"]), [["中", "文", 1, 2, 3]])
         zipreader.close()
+
+    def test_empty_sheet_before_data(self):
+        sheets = OrderedDict([("Empty", []), ("Filled", [[1, 2]])])
+        save_data(self.file, sheets)
+        self.assertEqual(get_data(self.file), sheets)
 
     def test_reading_utf32(self):
         zip = zipfile.ZipFile(self.file, "w")
