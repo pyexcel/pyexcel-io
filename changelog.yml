@@ -8,6 +8,7 @@ releases:
   - action: updated
     details:
     - Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
+    - Buffer only empty cells while reading rows and release trailing cells before yielding.
   - action: fixed
     details:
     - Honor pep_0515_off for signed numbers and underscores in fractional and exponent parts.
