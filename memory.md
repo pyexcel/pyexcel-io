@@ -11,6 +11,7 @@ Read [AGENT.md](AGENT.md) for the mandatory memory workflow and existing changel
 - `get_data` materializes rows and closes the reader; `iget_data` returns `(data, reader)` with row iterators, leaving the reader available to close after consumption. Passing `streaming=True` to `get_data` warns but still takes the materialized path. Actual memory usage also depends on the selected plugin.
 - `reader.py` separates common sheet options from native-plugin keywords and wraps sheets in `EncapsulatedSheetReader`. `sheet.py` applies row/column slicing and skip functions, optional row rendering, and trailing-empty-cell handling. `SheetReader._collect_row` buffers only undecided empty cells and releases discarded cells before the row is rendered or yielded. `writer.py` dispatches to a native writer; `plugin_api/` defines `IReader`, `ISheet`, `IWriter`, `ISheetWriter`, and `NamedContent`.
 - `book.py` and its `BookReader`/`BookWriter` are the deprecated legacy plugin API, still supported by the legacy managers. `service.py` contains shared value/date/time conversions; `manager.py` tracks registered stream types and constructs text or binary in-memory streams.
+- The shared ODS converters write negative durations with a leading minus sign. They read negative durations as `datetime.timedelta` and return `None` for values below `timedelta.min`.
 
 ## Plugin registration and layout
 - The CSVZ and TSVZ reader skips encoding detection for empty archive entries and returns an empty sheet.
