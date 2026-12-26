@@ -1,5 +1,6 @@
 import os
 import csv
+import mmap
 from textwrap import dedent
 from unittest import TestCase
 
@@ -214,3 +215,29 @@ def test_file_reader_preserves_embedded_newlines(
         writer.writerows(rows)
     result = get_data(str(path), encoding=encoding)
     assert result[path.name] == rows
+
+
+@pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("skip_empty_rows", [False, True])
+def test_utf8_mmap_keeps_records_after_blank_lines(
+    tmp_path, file_type, delimiter, ending, skip_empty_rows
+):
+    path = tmp_path / ("memory." + file_type)
+    rows = [
+        ["before", "blank"],
+        [],
+        ["multi" + ending * 2 + "line", "value"],
+        ["after", "trailing spaces  "],
+    ]
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter=delimiter, lineterminator=ending)
+        writer.writerows(rows)
+
+    with path.open("rb") as stream:
+        with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as mapped:
+            data = get_data(
+                mapped, file_type=file_type, skip_empty_rows=skip_empty_rows
+            )
+    expected = [row for row in rows if row] if skip_empty_rows else rows
+    assert data[file_type] == expected
