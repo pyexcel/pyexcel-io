@@ -1,4 +1,5 @@
 import os
+from io import StringIO
 from textwrap import dedent
 from unittest import TestCase
 
@@ -455,3 +456,48 @@ def test_multiple_sheets_non_numeric_suffix_fallback(tmp_path):
     assert result["gamma"] == [[2]]
     assert result["beta"] == [[10]]
     assert result["extra"] == [[99]]
+
+
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+@pytest.mark.parametrize(
+    "name", ["Sales, 2026", 'the "best"', "a\tb", "two\nlines", "---x---"]
+)
+def test_sheet_names_in_a_stream_are_unquoted(file_type, name):
+    data = {name: [["a, b", 1], ["c\td", 2]], "Sheet 2": [[3]]}
+    stream = StringIO()
+    save_data(stream, data, file_type=file_type)
+
+    result = get_data(stream, file_type=file_type, multiple_sheets=True)
+    assert result == data
+
+    result = get_data(
+        stream.getvalue(), file_type=file_type, multiple_sheets=True
+    )
+    assert result == data
+
+
+def test_sheet_names_in_a_stream_with_custom_delimiter():
+    data = {"a:b": [[1, "x:y"]], "c;d": [[2]]}
+    stream = StringIO()
+    save_data(stream, data, delimiter=":")
+    result = get_data(stream, multiple_sheets=True, delimiter=":")
+    assert result == data
+
+
+@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r"])
+def test_multiple_sheets_in_a_stream_keep_line_breaks_in_cells(line_break):
+    data = {"a": [["x%sy" % line_break, 1]], "b": [[2]]}
+    stream = StringIO()
+    save_data(stream, data)
+    assert get_data(stream, multiple_sheets=True) == data
+
+
+@pytest.mark.parametrize(
+    "terminator", ["\n", "\r\n", "\r", "|", "|\n", "\n\n"]
+)
+def test_multiple_sheets_in_a_stream_with_line_terminator(terminator):
+    data = {"a, b": [[1, "x"], [3, 4]], "c": [[2]]}
+    stream = StringIO()
+    save_data(stream, data, lineterminator=terminator)
+    result = get_data(stream, multiple_sheets=True, lineterminator=terminator)
+    assert result == data

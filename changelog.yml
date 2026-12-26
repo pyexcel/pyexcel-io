@@ -2,6 +2,12 @@ name: pyexcel-io
 organisation: pyexcel
 releases:
 - changes:
+  - action: fixed
+    details:
+    - Read multiple sheets from a CSV or TSV stream when a sheet name contains a delimiter, a quote or a line break, and keep CRLF inside their cells.
+  version: 0.6.10
+  date: tbd
+- changes:
   - action: updated
     details:
     - Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
