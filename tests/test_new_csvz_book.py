@@ -51,6 +51,15 @@ class TestCSVZ(TestCase):
         self.assertEqual(list(data["pyexcel_sheet1"]), [["中", "文", 1, 2, 3]])
         zipreader.close()
 
+    def test_directory_entries_are_not_sheets(self):
+        with zipfile.ZipFile(self.file, "w") as archive:
+            archive.writestr("reports/", b"")
+            archive.writestr("reports/sales." + self.file_type[:3], b"42")
+
+        data = get_data(self.file)
+        self.assertEqual(list(data), ["reports/sales"])
+        self.assertEqual(data["reports/sales"], [[42]])
+
     def test_empty_sheet_before_data(self):
         sheets = OrderedDict([("Empty", []), ("Filled", [[1, 2]])])
         save_data(self.file, sheets)
