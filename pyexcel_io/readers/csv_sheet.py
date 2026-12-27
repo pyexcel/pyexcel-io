@@ -138,7 +138,8 @@ class CSVSheetReader(ISheet):
 
     def column_iterator(self, row):
         for element in row:
-            if element is not None and element != "":
+            # QUOTE_NONNUMERIC already converts unquoted numbers to floats.
+            if isinstance(element, str) and element:
                 element = self.__convert_cell(element)
             yield element
 
