@@ -17,7 +17,10 @@ from pyexcel_io import constants, exceptions
 
 def has_no_digits_in_float(value):
     """check if a float value had zero value in digits"""
-    return value == math.floor(value)
+    try:
+        return value == math.floor(value)
+    except (ValueError, OverflowError):
+        return False
 
 
 def detect_date_value(cell_text):
@@ -124,22 +127,32 @@ def time_value(value):
     """Convert ODS time values, keeping fractions to microsecond precision."""
     import re
 
-    results = re.match(r"PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
+    results = re.match(r"-?PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
     if results:
+        negative = value.startswith("-")
+        if negative and results.end() != len(value):
+            return None
         hour = int(results.group(1))
         minute = int(results.group(2))
         second = int(results.group(3))
         fraction = results.group(4) or ""
         microsecond = int(fraction.ljust(6, "0")[:6])
-        if hour < 24:
+        if not negative and hour < 24:
             ret = datetime.time(hour, minute, second, microsecond)
         else:
-            ret = datetime.timedelta(
-                hours=hour,
-                minutes=minute,
-                seconds=second,
-                microseconds=microsecond,
-            )
+            try:
+                ret = datetime.timedelta(
+                    hours=hour,
+                    minutes=minute,
+                    seconds=second,
+                    microseconds=microsecond,
+                )
+                if negative:
+                    ret = -ret
+            except OverflowError:
+                if negative:
+                    return None
+                raise
     else:
         ret = None
     return ret
@@ -221,6 +234,9 @@ def ods_bool_value(value):
 
 def ods_timedelta_value(cell):
     """convert a cell value to time delta"""
+    if cell.days < 0:
+        return "-" + ods_timedelta_value(-cell)
+
     hours = cell.days * 24 + cell.seconds // 3600
     minutes = (cell.seconds // 60) % 60
     seconds = cell.seconds % 60

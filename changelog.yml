@@ -1,6 +1,28 @@
 name: pyexcel-io
 organisation: pyexcel
 releases:
+- version: 0.6.10
+  date: tbd
+  changes:
+  - action: fixed
+    details:
+    - Skip directory entries when reading CSVZ and TSVZ sheets.
+- changes:
+  - action: fixed
+    details:
+    - Read multiple sheets from a CSV or TSV stream when a sheet name contains a delimiter, a quote or a line break, and keep CRLF inside their cells.
+  - action: updated
+    details:
+    - Treat non-finite floats as non-integral so ODS readers preserve them without conversion errors.
+    - Preserve unquoted numbers as floats when reading CSV and TSV with QUOTE_NONNUMERIC.
+  version: 0.6.10
+  date: tbd
+- changes:
+  - action: updated
+    details:
+    - Read and write negative ODS durations with a leading minus sign.
+  version: unreleased
+  date: tbd
 - changes:
   - action: updated
     details:
