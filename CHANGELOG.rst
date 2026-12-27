@@ -16,6 +16,7 @@ Change log
 
 **fixed**
 
+#. Honor an explicit encoding when reading CSVZ and TSVZ sheets.
 #. Honor pep_0515_off for signed numbers and underscores in fractional and
    exponent parts.
 #. Apply the ODS integer precision limit to negative values as well as positive
