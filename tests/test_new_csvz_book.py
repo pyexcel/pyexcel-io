@@ -65,6 +65,16 @@ class TestCSVZ(TestCase):
         save_data(self.file, sheets)
         self.assertEqual(get_data(self.file), sheets)
 
+    def test_explicit_encoding_takes_precedence(self):
+        # A short sample is ambiguous: byte 0x9c is £ in code page 437.
+        text = self.result.replace("中", "A").replace("文", "£")
+        with zipfile.ZipFile(self.file, "w") as archive:
+            archive.writestr(
+                "prices." + self.file_type[:3], text.encode("cp437")
+            )
+        data = get_data(self.file, encoding="cp437")
+        self.assertEqual(data["prices"], [["A", "£", 1, 2, 3]])
+
     def test_reading_utf32(self):
         zip = zipfile.ZipFile(self.file, "w")
         zip.writestr("something.ext", self.result.encode("utf-32"))
