@@ -1,14 +1,7 @@
 Change log
 ================================================================================
 
-0.6.10 - tbd
---------------------------------------------------------------------------------
-
-**fixed**
-
-#. Skip directory entries when reading CSVZ and TSVZ sheets.
-
-0.6.10 - tbd
+0.6.11 - 27.12.2026
 --------------------------------------------------------------------------------
 
 **fixed**
@@ -22,12 +15,7 @@ Change log
    conversion errors.
 #. Preserve unquoted numbers as floats when reading CSV and TSV with
    QUOTE_NONNUMERIC.
-
-unreleased - tbd
---------------------------------------------------------------------------------
-
-**updated**
-
+#. Skip directory entries when reading CSVZ and TSVZ sheets.
 #. Read and write negative ODS durations with a leading minus sign.
 
 0.6.9 - 26.12.2026

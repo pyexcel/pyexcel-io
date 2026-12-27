@@ -26,9 +26,9 @@ project = 'pyexcel-io'
 copyright = '2015-2026 Onni Software Ltd.'
 author = 'C.W.'
 # The short X.Y version
-version = '0.6.10'
+version = '0.6.11'
 # The full version, including alpha/beta/rc tags
-release = '0.6.9'
+release = '0.6.11'
 
 # -- General configuration ---------------------------------------------------
 
