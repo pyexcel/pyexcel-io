@@ -29,8 +29,9 @@ class FileReader(IReader):
         try:
             self.zipfile = zipfile.ZipFile(file_alike_object, "r")
             sheets = [
-                NamedContent(_get_sheet_name(name), name)
-                for name in self.zipfile.namelist()
+                NamedContent(_get_sheet_name(info.filename), info.filename)
+                for info in self.zipfile.infolist()
+                if not info.is_dir()
             ]
             self.content_array = sheets
             self.keywords = keywords

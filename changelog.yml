@@ -1,6 +1,12 @@
 name: pyexcel-io
 organisation: pyexcel
 releases:
+- version: 0.6.10
+  date: tbd
+  changes:
+  - action: fixed
+    details:
+    - Skip directory entries when reading CSVZ and TSVZ sheets.
 - changes:
   - action: updated
     details:
