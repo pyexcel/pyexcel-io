@@ -6,6 +6,13 @@ Change log
 
 **fixed**
 
+#. Skip directory entries when reading CSVZ and TSVZ sheets.
+
+0.6.10 - tbd
+--------------------------------------------------------------------------------
+
+**fixed**
+
 #. Read multiple sheets from a CSV or TSV stream when a sheet name contains a
    delimiter, a quote or a line break, and keep CRLF inside their cells.
 
@@ -15,6 +22,13 @@ Change log
    conversion errors.
 #. Preserve unquoted numbers as floats when reading CSV and TSV with
    QUOTE_NONNUMERIC.
+
+unreleased - tbd
+--------------------------------------------------------------------------------
+
+**updated**
+
+#. Read and write negative ODS durations with a leading minus sign.
 
 0.6.9 - 26.12.2026
 --------------------------------------------------------------------------------
