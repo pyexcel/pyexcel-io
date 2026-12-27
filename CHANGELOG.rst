@@ -1,6 +1,29 @@
 Change log
 ================================================================================
 
+0.6.9 - 26.12.2026
+--------------------------------------------------------------------------------
+
+**updated**
+
+#. Preserve embedded carriage returns and CRLF in quoted CSV and TSV cells.
+#. Sort multi-sheet CSV and TSV files numerically by sheet index and escape glob
+   metacharacters in file paths.
+#. Buffer only empty cells while reading rows and release trailing cells before
+   yielding.
+#. Preserve blank records, quoted newlines, and trailing whitespace in UTF-8
+   memory-mapped CSV and TSV input.
+
+**fixed**
+
+#. Honor pep_0515_off for signed numbers and underscores in fractional and
+   exponent parts.
+#. Apply the ODS integer precision limit to negative values as well as positive
+   values.
+#. Read empty sheets in CSVZ and TSVZ archives even when chardet returns no
+   encoding.
+#. Preserve fractional seconds when reading and writing ODS time values.
+
 0.6.8 - 28.06.2026
 --------------------------------------------------------------------------------
 

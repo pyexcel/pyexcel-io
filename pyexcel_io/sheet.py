@@ -63,28 +63,7 @@ class SheetReader(object):
             elif row_position == constants.STOP_ITERATION:
                 break
 
-            return_row = []
-            tmp_row = []
-
-            for column_index, cell_value in enumerate(
-                self.column_iterator(row)
-            ):
-                column_position = self._skip_column(
-                    column_index, self._start_column, self._column_limit
-                )
-                if column_position == constants.SKIP_DATA:
-                    continue
-
-                elif column_position == constants.STOP_ITERATION:
-                    break
-
-                if self.keep_trailing_empty_cells:
-                    return_row.append(cell_value)
-                else:
-                    tmp_row.append(cell_value)
-                    if cell_value is not None and cell_value != "":
-                        return_row += tmp_row
-                        tmp_row = []
+            return_row = self._collect_row(row)
             if self._skip_empty_rows and len(return_row) < 1:
                 # we by-pass next yeild here
                 # because it is an empty row
@@ -93,6 +72,33 @@ class SheetReader(object):
             if self._row_renderer:
                 return_row = self._row_renderer(return_row)
             yield return_row
+
+    def _collect_row(self, row):
+        """Buffer only empty cells until we know they are not trailing."""
+        return_row = []
+        pending_empty_cells = []
+
+        for column_index, cell_value in enumerate(self.column_iterator(row)):
+            column_position = self._skip_column(
+                column_index, self._start_column, self._column_limit
+            )
+            if column_position == constants.SKIP_DATA:
+                continue
+
+            elif column_position == constants.STOP_ITERATION:
+                break
+
+            if self.keep_trailing_empty_cells:
+                return_row.append(cell_value)
+            elif cell_value is not None and cell_value != "":
+                if pending_empty_cells:
+                    return_row.extend(pending_empty_cells)
+                    pending_empty_cells.clear()
+                return_row.append(cell_value)
+            else:
+                pending_empty_cells.append(cell_value)
+
+        return return_row
 
     def row_iterator(self):
         """

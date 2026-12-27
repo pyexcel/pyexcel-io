@@ -1,4 +1,8 @@
+from io import StringIO
 from datetime import time, datetime, timedelta
+
+import pytest
+from pyexcel_io import get_data
 
 from pyexcel_io.service import (
     date_value,
@@ -14,6 +18,7 @@ from pyexcel_io.service import (
     detect_float_value,
     ods_timedelta_value,
 )
+from pyexcel_io.constants import MAX_INTEGER
 from pyexcel_io.exceptions import IntegerAccuracyLossError
 
 from .nose_tools import eq_, raises
@@ -91,6 +96,28 @@ def test_suppression_of_pep_0515_float():
     eq_(result, None)
 
 
+@pytest.mark.parametrize("text", ["-1_000", "+1_000", " 1_000 "])
+def test_suppression_of_signed_pep_0515_int(text):
+    assert detect_int_value(text) is None
+    assert detect_int_value(text, pep_0515_off=False) == int(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["-1_000.5", "+1_000.5", "1.2_5", "1e1_0", "1_000.5_0"]
+)
+def test_suppression_of_all_pep_0515_float_parts(text):
+    assert detect_float_value(text) is None
+    assert detect_float_value(text, pep_0515_off=False) == float(text)
+
+
+def test_csv_numeric_underscore_option():
+    content = "-1_000,1.2_5,1e1_0\n"
+    data = get_data(StringIO(content), file_type="csv")
+    assert list(data.values()) == [[["-1_000", "1.2_5", "1e1_0"]]]
+    data = get_data(StringIO(content), file_type="csv", pep_0515_off=False)
+    assert list(data.values()) == [[[-1000, 1.25, 1e10]]]
+
+
 def test_detect_float_value_on_nan():
     result = detect_float_value("NaN", ignore_nan_text=True)
     eq_(result, None)
@@ -109,6 +136,17 @@ def test_detect_float_value_on_custom_nan_text2():
 @raises(IntegerAccuracyLossError)
 def test_big_int_value():
     ods_float_value(1000000000000000)
+
+
+@pytest.mark.parametrize("value", [-(10**15), -(2**53 + 1), -(10**30)])
+def test_big_negative_int_value(value):
+    with pytest.raises(IntegerAccuracyLossError):
+        ods_float_value(value)
+
+
+@pytest.mark.parametrize("value", [-MAX_INTEGER, -1, 0, 1, MAX_INTEGER])
+def test_ods_integer_precision_boundaries(value):
+    assert ods_float_value(value) == value
 
 
 @raises(IntegerAccuracyLossError)
@@ -163,6 +201,46 @@ def test_time_value():
     test_time_value = "PT23H00M01S"
     delta = time_value(test_time_value)
     eq_(delta, time(23, 0, 1))
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("PT01H02M03.5S", time(1, 2, 3, 500000)),
+        ("PT01H02M03.000001S", time(1, 2, 3, 1)),
+        ("PT23H59M59.999999S", time(23, 59, 59, 999999)),
+        ("PT01H02M03.123456789S", time(1, 2, 3, 123456)),
+        ("PT00H00M00.0S", time(0)),
+        ("PT24H00M00.000001S", timedelta(days=1, microseconds=1)),
+        (
+            "PT720H00M01.123456S",
+            timedelta(days=30, seconds=1, microseconds=123456),
+        ),
+    ],
+)
+def test_time_value_fractional_seconds(text, expected):
+    assert time_value(text) == expected
+
+
+@pytest.mark.parametrize("microseconds", [1, 500000, 999999])
+def test_ods_time_value_preserves_microseconds(microseconds):
+    value = time(1, 2, 3, microseconds)
+    encoded = ods_time_value(value)
+    assert encoded == "PT01H02M03.%06dS" % microseconds
+    assert time_value(encoded) == value
+
+
+def test_ods_datetime_time_preserves_microseconds():
+    value = datetime(2020, 10, 6, 1, 2, 3, 123456)
+    assert time_value(ods_time_value(value)) == value.time()
+
+
+@pytest.mark.parametrize("microseconds", [1, 500000, 999999])
+def test_ods_timedelta_value_preserves_microseconds(microseconds):
+    value = timedelta(days=30, seconds=1, microseconds=microseconds)
+    encoded = ods_timedelta_value(value)
+    assert encoded == "PT720H00M01.%06dS" % microseconds
+    assert time_value(encoded) == value
 
 
 def test_float_value():

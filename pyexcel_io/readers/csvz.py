@@ -48,8 +48,11 @@ class FileReader(IReader):
     def read_sheet(self, index):
         name = self.content_array[index].name
         content = self.zipfile.read(self.content_array[index].payload)
-        encoding_guess = chardet.detect(content)
-        sheet = StringIO(content.decode(encoding_guess["encoding"]))
+        if content:
+            encoding_guess = chardet.detect(content)
+            sheet = StringIO(content.decode(encoding_guess["encoding"]))
+        else:
+            sheet = StringIO()
 
         return CSVinMemoryReader(NamedContent(name, sheet), **self.keywords)
 

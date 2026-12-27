@@ -1,7 +1,10 @@
 import os
+import csv
+import mmap
 from textwrap import dedent
 from unittest import TestCase
 
+import pytest
 import pyexcel_io.manager as manager
 from pyexcel_io import get_data
 from pyexcel_io.sheet import NamedContent
@@ -188,3 +191,53 @@ def test_utf16_memory_encoding():
     writer.write_array(content)
     actual = io.getvalue()
     eq_(actual, "Äkkilähdöt,Matkakirjoituksia,Matkatoimistot\n")
+
+
+@pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+@pytest.mark.parametrize("record_ending", ["\n", "\r\n", "\r"])
+@pytest.mark.parametrize("embedded_ending", ["\n", "\r\n", "\r"])
+def test_file_reader_preserves_embedded_newlines(
+    tmp_path, file_type, delimiter, encoding, record_ending, embedded_ending
+):
+    path = tmp_path / ("embedded." + file_type)
+    rows = [
+        ["first" + embedded_ending + "second", 'quoted "text"'],
+        ["tail", "ok"],
+    ]
+    with open(str(path), "w", encoding=encoding, newline="") as stream:
+        writer = csv.writer(
+            stream,
+            delimiter=delimiter,
+            lineterminator=record_ending,
+            quoting=csv.QUOTE_ALL,
+        )
+        writer.writerows(rows)
+    result = get_data(str(path), encoding=encoding)
+    assert result[path.name] == rows
+
+
+@pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("skip_empty_rows", [False, True])
+def test_utf8_mmap_keeps_records_after_blank_lines(
+    tmp_path, file_type, delimiter, ending, skip_empty_rows
+):
+    path = tmp_path / ("memory." + file_type)
+    rows = [
+        ["before", "blank"],
+        [],
+        ["multi" + ending * 2 + "line", "value"],
+        ["after", "trailing spaces  "],
+    ]
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter=delimiter, lineterminator=ending)
+        writer.writerows(rows)
+
+    with path.open("rb") as stream:
+        with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as mapped:
+            data = get_data(
+                mapped, file_type=file_type, skip_empty_rows=skip_empty_rows
+            )
+    expected = [row for row in rows if row] if skip_empty_rows else rows
+    assert data[file_type] == expected

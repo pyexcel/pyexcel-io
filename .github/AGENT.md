@@ -1,6 +1,10 @@
 # Changelog Agent Notes
 
-I reviewed [changelog.yml](../changelog.yml) and understand its structure.
+## Memory workflow (mandatory)
+- Before reading source code, read [memory.md](memory.md). Consult only the source needed to answer the task.
+- After each change, review and update [memory.md](memory.md) as the final step so architecture, behavior, and conventions remain accurate. If nothing it describes changed, record that no memory update was needed rather than adding inaccurate information.
+
+I reviewed [changelog.yml](changelog.yml) and understand its structure.
 
 ## Current format
 - Top-level keys:
@@ -35,10 +39,18 @@ I reviewed [changelog.yml](../changelog.yml) and understand its structure.
 - Keep these as plain inline references in changelog text (no URL expansion needed).
 
 ## Ready to apply
-I will follow these rules for all future changelog updates in [changelog.yml](../changelog.yml).
+I will follow these rules for all future changelog updates in [changelog.yml](changelog.yml).
 
 ## pyexcel-io.yml rules
-- In [pyexcel-io.yml](../pyexcel-io.yml), `version` and `current_version` must always be the same (current development version).
+- In [pyexcel-io.yml](pyexcel-io.yml), `version` and `current_version` must always be the same (current development version).
 - `release` means the latest released version.
 - `copyright_year` is a range from project start year to current year.
 - On version bump requests, update both `version` and `current_version` together.
+
+## Version bump exclusions (important)
+- Do **not** edit [setup.py](setup.py) for version bumps.
+- Do **not** edit [pyexcel/__init__.py](pyexcel/__init__.py) for version bumps.
+- Do **not** edit [docs/source/conf.py](docs/source/conf.py) for version bumps.
+- Do **not** edit [pyexcel/__version__.py](pyexcel/__version__.py) for version bumps.
+- Do **not** edit [CHANGELOG.rst](CHANGELOG.rst) for version bumps.
+- These files are maintained by other tooling in this repository.
