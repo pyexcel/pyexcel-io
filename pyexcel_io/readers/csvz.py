@@ -49,8 +49,10 @@ class FileReader(IReader):
         name = self.content_array[index].name
         content = self.zipfile.read(self.content_array[index].payload)
         if content:
-            encoding_guess = chardet.detect(content)
-            sheet = StringIO(content.decode(encoding_guess["encoding"]))
+            encoding = self.keywords.get("encoding")
+            if encoding is None:
+                encoding = chardet.detect(content)["encoding"]
+            sheet = StringIO(content.decode(encoding))
         else:
             sheet = StringIO()
 
