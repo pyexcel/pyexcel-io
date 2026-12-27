@@ -1,6 +1,22 @@
 Change log
 ================================================================================
 
+0.6.10 - tbd
+--------------------------------------------------------------------------------
+
+**fixed**
+
+#. Read multiple sheets from a CSV or TSV stream when a sheet name contains a
+   delimiter, a quote or a line break, and keep CRLF inside their cells.
+
+0.6.10 - tbd
+--------------------------------------------------------------------------------
+
+**updated**
+
+#. Treat non-finite floats as non-integral so ODS readers preserve them without
+   conversion errors.
+
 0.6.9 - 26.12.2026
 --------------------------------------------------------------------------------
 
