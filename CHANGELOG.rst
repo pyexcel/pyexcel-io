@@ -1,6 +1,23 @@
 Change log
 ================================================================================
 
+0.6.11 - 27.12.2026
+--------------------------------------------------------------------------------
+
+**fixed**
+
+#. Read multiple sheets from a CSV or TSV stream when a sheet name contains a
+   delimiter, a quote or a line break, and keep CRLF inside their cells.
+
+**updated**
+
+#. Treat non-finite floats as non-integral so ODS readers preserve them without
+   conversion errors.
+#. Preserve unquoted numbers as floats when reading CSV and TSV with
+   QUOTE_NONNUMERIC.
+#. Skip directory entries when reading CSVZ and TSVZ sheets.
+#. Read and write negative ODS durations with a leading minus sign.
+
 0.6.9 - 26.12.2026
 --------------------------------------------------------------------------------
 
@@ -16,6 +33,7 @@ Change log
 
 **fixed**
 
+#. Honor an explicit encoding when reading CSVZ and TSVZ sheets.
 #. Honor pep_0515_off for signed numbers and underscores in fractional and
    exponent parts.
 #. Apply the ODS integer precision limit to negative values as well as positive
