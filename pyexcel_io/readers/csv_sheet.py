@@ -8,6 +8,7 @@ csv file reader
 :license: New BSD License, see LICENSE for more details
 """
 
+import io
 import csv
 
 import pyexcel_io.service as service
@@ -22,82 +23,58 @@ DEFAULT_CSV_STREAM_FILE_FORMATTER = (
     "---%s:" % constants.DEFAULT_NAME + "%s---%s"
 )
 DEFAULT_NEWLINE = "\r\n"
-BOM_LITTLE_ENDIAN = b"\xff\xfe"
-BOM_BIG_ENDIAN = b"\xfe\ff"
-LITTLE_ENDIAN = 0
-BIG_ENDIAN = 1
 
 
-class CSVMemoryMapIterator(object):
-    """
-    Wrapper class for mmap object
+class _MappedReader(io.RawIOBase):
+    """Read from a caller-owned mapping without closing it."""
 
-    mmap object does not handle encoding at all. This class
-    provide the necessary transcoding for utf-8, utf-16 and utf-32
-    """
+    def __init__(self, mapping):
+        self._mapping = mapping
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        chunk = self._mapping.read(len(buffer))
+        buffer[: len(chunk)] = chunk
+        return len(chunk)
+
+
+class CSVMemoryMapIterator:
+    """Decode multibyte input before looking for physical line endings."""
 
     def __init__(self, mmap_obj, encoding):
-        self.__mmap_obj = mmap_obj
-        self.__encoding = encoding
-        self.__count = 0
-        self.__endian = LITTLE_ENDIAN
+        self._mapping = mmap_obj
+        self._text = None
         if encoding == "utf-8":
-            # ..\r\x00\n
-            # \x00\x..
-            self.__zeros_left_in_2_row = 0
-        elif encoding == "utf-16":
-            # ..\r\x00\n
-            # \x00\x..
-            self.__zeros_left_in_2_row = 1
-        elif encoding == "utf-32":
-            # \r\x00\x00\x00\n
-            # \x00\x00\x00\x..
-            self.__zeros_left_in_2_row = 3
-        elif encoding in ["utf-32-be", "utf-16-be"]:
-            self.__zeros_left_in_2_row = 0
-            self.__endian = BIG_ENDIAN
-        elif encoding == "utf-32-le":
-            self.__zeros_left_in_2_row = 3
-            self.__endian = LITTLE_ENDIAN
-        elif encoding == "utf-16-le":
-            self.__zeros_left_in_2_row = 1
-            self.__endian = LITTLE_ENDIAN
-        else:
+            return
+        if encoding not in (
+            "utf-16",
+            "utf-16-le",
+            "utf-16-be",
+            "utf-32",
+            "utf-32-le",
+            "utf-32-be",
+        ):
             raise Exception("Encoding %s is not supported" % encoding)
+        self._text = io.TextIOWrapper(
+            _MappedReader(mmap_obj), encoding=encoding, newline=""
+        )
 
     def __iter__(self):
         return self
 
     def __next__(self):
-        line = self.__mmap_obj.readline()
-        if self.__encoding == "utf-8":
-            # Only an empty byte string is EOF; preserve blank physical lines
-            # and the line endings of quoted multiline fields for csv.reader.
-            if not line:
-                raise StopIteration
-            return line.decode(self.__encoding)
-
-        if self.__count == 0:
-            utf_16_32 = (
-                self.__encoding == "utf-16" or self.__encoding == "utf-32"
-            )
-            if utf_16_32:
-                bom_header = line[:2]
-                if bom_header == BOM_BIG_ENDIAN:
-                    self.__endian = BIG_ENDIAN
-        elif self.__endian == LITTLE_ENDIAN:
-            line = line[self.__zeros_left_in_2_row :]  # noqa: E203
-        if self.__endian == LITTLE_ENDIAN:
-            line = line.rstrip()
-        line = line.decode(self.__encoding)
-        self.__count += 1
-        if line == "":
+        if self._text is not None:
+            return next(self._text)
+        line = self._mapping.readline()
+        if not line:
             raise StopIteration
-
-        return line
+        return line.decode("utf-8")
 
     def close(self):
-        pass
+        if self._text is not None:
+            self._text.close()
 
 
 class CSVSheetReader(ISheet):
