@@ -2,6 +2,12 @@ name: pyexcel-io
 organisation: pyexcel
 releases:
 - changes:
+  - action: updated
+    details:
+    - Close an opened reader if selecting sheets or collecting their rows fails.
+  version: unreleased
+  date: tbd
+- changes:
   - action: fixed
     details:
     - Read multiple sheets from a CSV or TSV stream when a sheet name contains a delimiter, a quote or a line break, and keep CRLF inside their cells.

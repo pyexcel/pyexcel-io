@@ -11,6 +11,7 @@ The io interface to file extensions
 import os
 import warnings
 from types import GeneratorType
+from contextlib import ExitStack
 
 from pyexcel_io import constants
 from pyexcel_io.reader import Reader
@@ -196,21 +197,24 @@ def load_data(
             reader.open_stream(file_stream, **keywords)
         else:
             raise IOError("Unrecognized options")
-        if sheet_name:
-            result = reader.read_sheet_by_name(sheet_name)
-        elif sheet_index is not None:
-            result = reader.read_sheet_by_index(sheet_index)
-        elif sheets is not None:
-            result = reader.read_many(sheets)
-        else:
-            result = reader.read_all()
-        if streaming is False:
-            for key in result.keys():
-                result[key] = list(result[key])
-            reader.close()
-            reader = None
+        with ExitStack() as cleanup:
+            cleanup.callback(reader.close)
+            if sheet_name:
+                result = reader.read_sheet_by_name(sheet_name)
+            elif sheet_index is not None:
+                result = reader.read_sheet_by_index(sheet_index)
+            elif sheets is not None:
+                result = reader.read_many(sheets)
+            else:
+                result = reader.read_all()
+            if streaming is False:
+                for key in result:
+                    result[key] = list(result[key])
+                return result, None
 
-        return result, reader
+            # The caller takes ownership only after stream setup succeeds.
+            cleanup.pop_all()
+            return result, reader
     except NoSupportingPluginFound:
         if file_name:
             if os.path.exists(file_name):
