@@ -7,6 +7,8 @@ unreleased - tbd
 **updated**
 
 #. Close an opened reader if selecting sheets or collecting their rows fails.
+#. Decode UTF-16 and UTF-32 memory-mapped CSV and TSV input before splitting
+   lines.
 
 0.6.11 - 27.12.2026
 --------------------------------------------------------------------------------
