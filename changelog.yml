@@ -6,8 +6,8 @@ releases:
     details:
     - Close an opened reader if selecting sheets or collecting their rows fails.
     - Decode UTF-16 and UTF-32 memory-mapped CSV and TSV input before splitting lines.
-  version: unreleased
-  date: tbd
+  version: 0.6.12
+  date: 28.12.2026
 - changes:
   - action: fixed
     details:
