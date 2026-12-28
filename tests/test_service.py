@@ -222,6 +222,39 @@ def test_time_value_fractional_seconds(text, expected):
     assert time_value(text) == expected
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("-PT00H00M01S", timedelta(seconds=-1)),
+        ("-PT00H00M00.000001S", timedelta(microseconds=-1)),
+        ("-PT25H00M00.5S", -timedelta(hours=25, milliseconds=500)),
+        ("-PT23999999976H00M00S", timedelta.min),
+        ("-PT23999999976H00M00.000001S", None),
+        ("-PT24000000000H00M00S", None),
+        ("-PT00H00M01Strailing", None),
+    ],
+)
+def test_time_value_negative_duration(text, expected):
+    assert time_value(text) == expected
+
+
+def test_time_value_positive_overflow():
+    with pytest.raises(OverflowError):
+        time_value("PT24000000000H00M00S")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (timedelta(seconds=-1), "-PT00H00M01S"),
+        (timedelta(microseconds=-1), "-PT00H00M00.000001S"),
+        (-timedelta(days=30, seconds=1), "-PT720H00M01S"),
+    ],
+)
+def test_ods_negative_timedelta_value(value, expected):
+    assert ods_timedelta_value(value) == expected
+
+
 @pytest.mark.parametrize("microseconds", [1, 500000, 999999])
 def test_ods_time_value_preserves_microseconds(microseconds):
     value = time(1, 2, 3, microseconds)

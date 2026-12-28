@@ -262,3 +262,25 @@ def test_mmap_decodes_before_splitting_lines(file_type, delimiter, encoding):
         )
         assert not mapped.closed
     assert data[file_type] == [["上", "a\r\nb"], [], ["last", "end  "]]
+
+
+@pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
+@pytest.mark.parametrize("in_memory", [False, True])
+@pytest.mark.parametrize(
+    "kwargs,zero_type", [({}, int), ({"quoting": csv.QUOTE_NONNUMERIC}, float)]
+)
+def test_get_data_numeric_quoting(
+    tmp_path, file_type, delimiter, in_memory, kwargs, zero_type
+):
+    content = delimiter.join(["-2.5", "0", "", '"0012"', '"42"', '"item"', ""])
+    if in_memory:
+        data = get_data(StringIO(content), file_type=file_type, **kwargs)
+        rows = data[file_type]
+    else:
+        path = tmp_path / ("numbers." + file_type)
+        path.write_text(content, encoding="utf-8")
+        rows = get_data(str(path), **kwargs)[path.name]
+
+    assert rows == [[-2.5, 0, "", "0012", 42, "item"]]
+    assert isinstance(rows[0][1], zero_type)
+    assert isinstance(rows[0][4], int)

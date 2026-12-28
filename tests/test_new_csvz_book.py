@@ -51,10 +51,29 @@ class TestCSVZ(TestCase):
         self.assertEqual(list(data["pyexcel_sheet1"]), [["中", "文", 1, 2, 3]])
         zipreader.close()
 
+    def test_directory_entries_are_not_sheets(self):
+        with zipfile.ZipFile(self.file, "w") as archive:
+            archive.writestr("reports/", b"")
+            archive.writestr("reports/sales." + self.file_type[:3], b"42")
+
+        data = get_data(self.file)
+        self.assertEqual(list(data), ["reports/sales"])
+        self.assertEqual(data["reports/sales"], [[42]])
+
     def test_empty_sheet_before_data(self):
         sheets = OrderedDict([("Empty", []), ("Filled", [[1, 2]])])
         save_data(self.file, sheets)
         self.assertEqual(get_data(self.file), sheets)
+
+    def test_explicit_encoding_takes_precedence(self):
+        # A short sample is ambiguous: byte 0x9c is £ in code page 437.
+        text = self.result.replace("中", "A").replace("文", "£")
+        with zipfile.ZipFile(self.file, "w") as archive:
+            archive.writestr(
+                "prices." + self.file_type[:3], text.encode("cp437")
+            )
+        data = get_data(self.file, encoding="cp437")
+        self.assertEqual(data["prices"], [["A", "£", 1, 2, 3]])
 
     def test_reading_utf32(self):
         zip = zipfile.ZipFile(self.file, "w")
