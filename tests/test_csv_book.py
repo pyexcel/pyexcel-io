@@ -244,6 +244,27 @@ def test_utf8_mmap_keeps_records_after_blank_lines(
 
 
 @pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
+@pytest.mark.parametrize(
+    "encoding",
+    ["utf-16", "utf-16-le", "utf-16-be", "utf-32", "utf-32-le", "utf-32-be"],
+)
+def test_mmap_decodes_before_splitting_lines(file_type, delimiter, encoding):
+    # U+4E0A contains a 0x0a byte in both UTF-16 and UTF-32.
+    text = "上" + delimiter + '"a\r\nb"\r\n\r\nlast' + delimiter + "end  "
+    payload = text.encode(encoding)
+    with mmap.mmap(-1, len(payload)) as mapped:
+        mapped[:] = payload
+        data = get_data(
+            mapped,
+            file_type=file_type,
+            encoding=encoding,
+            skip_empty_rows=False,
+        )
+        assert not mapped.closed
+    assert data[file_type] == [["上", "a\r\nb"], [], ["last", "end  "]]
+
+
+@pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
 @pytest.mark.parametrize("in_memory", [False, True])
 @pytest.mark.parametrize(
     "kwargs,zero_type", [({}, int), ({"quoting": csv.QUOTE_NONNUMERIC}, float)]
