@@ -13,6 +13,7 @@ unreleased - tbd
 
 **updated**
 
+#. Decode binary CSV and TSV streams before splitting them into sheets.
 #. Read CR-delimited CSVZ and TSVZ records without changing quoted line breaks.
 
 0.6.12 - 28.12.2026
