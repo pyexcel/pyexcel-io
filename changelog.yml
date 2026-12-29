@@ -2,6 +2,12 @@ name: pyexcel-io
 organisation: pyexcel
 releases:
 - changes:
+  - action: fixed
+    details:
+    - Read quoted sheet separators in CSV and TSV streams using the selected dialect.
+  version: unreleased
+  date: tbd
+- changes:
   - action: updated
     details:
     - Close an opened reader if selecting sheets or collecting their rows fails.
