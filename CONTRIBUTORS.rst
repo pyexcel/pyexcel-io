@@ -1,6 +1,6 @@
 
 
-22 contributors
+23 contributors
 ================================================================================
 
 In alphabetical order:
@@ -25,5 +25,6 @@ In alphabetical order:
 * `Thomas-designer33 <https://github.com/Thomas-designer33>`_
 * `Vincent Raspal <https://github.com/vinraspa>`_
 * `Víctor Antonio Hernández Monroy <https://github.com/antherkiv>`_
+* `Yang <https://github.com/wycoding>`_
 * `yipingzhang169-sudo <https://github.com/yipingzhang169-sudo>`_
 * `Yoshihito Shinnaka <https://github.com/lkjsxc>`_
