@@ -5,7 +5,7 @@ import pyexcel_io._compact as compact
 from pyexcel_io import constants
 from pyexcel_io.sheet import NamedContent
 from pyexcel_io.plugin_api import IReader
-from pyexcel_io.readers.csv_sheet import CSVinMemoryReader
+from pyexcel_io.readers.csv_sheet import CSVinMemoryReader, skip_bom
 
 CSV_FORMAT_KEYWORDS = (
     "dialect",
@@ -53,7 +53,11 @@ class MemoryReader(IReader):
                 re.escape(marker.getvalue()),
             )
             file_stream.seek(0)
-            sheets = re.split(separator, file_stream.read())
+            content = file_stream.read()
+            if isinstance(content, bytes):
+                encoding = keywords.get("encoding", "utf-8")
+                content = content.decode(skip_bom(encoding))
+            sheets = re.split(separator, content)
             self.content_array = [
                 self.__get_named_content(sheet) for sheet in sheets if sheet
             ]

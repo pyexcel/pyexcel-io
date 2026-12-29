@@ -1,6 +1,6 @@
 import os
 import csv
-from io import StringIO
+from io import BytesIO, StringIO
 from textwrap import dedent
 from unittest import TestCase
 
@@ -543,3 +543,18 @@ def test_multiple_sheets_in_a_stream_with_line_terminator(terminator):
     save_data(stream, data, lineterminator=terminator)
     result = get_data(stream, multiple_sheets=True, lineterminator=terminator)
     assert result == data
+
+
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16"])
+def test_multiple_sheets_from_a_binary_stream(file_type, encoding):
+    data = {"销售,华东": [['"苹果",\r\n加急', 2]], "采购": [["茶叶", 3]]}
+    stream = StringIO()
+    save_data(stream, data, file_type=file_type)
+    upload = BytesIO(stream.getvalue().encode(encoding))
+    options = {"encoding": encoding} if encoding == "utf-16" else {}
+
+    result = get_data(
+        upload, file_type=file_type, multiple_sheets=True, **options
+    )
+    assert list(result.items()) == list(data.items())
