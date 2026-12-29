@@ -1,7 +1,7 @@
 import mmap
 
 from pyexcel_io.book import _convert_content_to_stream
-from pyexcel_io.readers.csv_sheet import CSVMemoryMapIterator
+from pyexcel_io.readers.csv_sheet import CSVMemoryMapIterator, skip_bom
 from pyexcel_io.readers.csv_in_memory import MemoryReader
 
 
@@ -20,7 +20,7 @@ class ContentReader(MemoryReader):
             file_stream = CSVMemoryMapIterator(file_content, encoding)
         else:
             if isinstance(file_content, bytes):
-                file_content = file_content.decode(encoding)
+                file_content = file_content.decode(skip_bom(encoding))
 
             file_stream = _convert_content_to_stream(file_content, file_type)
 

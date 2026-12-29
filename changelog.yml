@@ -4,6 +4,7 @@ releases:
 - changes:
   - action: fixed
     details:
+    - Skip the UTF-8 byte order mark when reading CSV, TSV and CSVZ content as UTF-8.
     - Read quoted sheet separators in CSV and TSV streams using the selected dialect.
   - action: updated
     details:
