@@ -5,14 +5,14 @@ import pyexcel_io._compact as compact
 from pyexcel_io import constants
 from pyexcel_io.sheet import NamedContent
 from pyexcel_io.plugin_api import IReader
-from pyexcel_io.readers.csv_sheet import CSVinMemoryReader
+from pyexcel_io.readers.csv_sheet import CSVinMemoryReader, skip_bom
 
-DEFAULT_SHEET_SEPARATOR_FORMATTER = f"---{constants.DEFAULT_NAME}---%s"
 CSV_FORMAT_KEYWORDS = (
     "dialect",
     "delimiter",
     "doublequote",
     "escapechar",
+    "lineterminator",
     "quotechar",
     "quoting",
     "skipinitialspace",
@@ -35,41 +35,43 @@ class MemoryReader(IReader):
         self.file_type = file_type
 
         self.__load_from_memory_flag = True
-        self.__line_terminator = keywords.get(
-            constants.KEYWORD_LINE_TERMINATOR, constants.DEFAULT_CSV_NEWLINE
-        )
-        separator = DEFAULT_SHEET_SEPARATOR_FORMATTER % self.__line_terminator
         if multiple_sheets:
-            # will be slow for large files
+            # CSVMemoryWriter writes the separator as a CSV row, so it can
+            # be quoted or escaped even when the sheet name is simple.
+            csv_format = {
+                key: value
+                for key, value in keywords.items()
+                if key in CSV_FORMAT_KEYWORDS
+            }
+            marker = compact.StringIO()
+            writer = csv.writer(marker, **csv_format)
+            writer.writerow([constants.SEPARATOR_FORMATTER % ""])
+            self.__dialect = writer.dialect
+            # A matching last field of a longer row is still data.
+            separator = r"(?:^|(?<=%s))%s" % (
+                re.escape(self.__dialect.lineterminator),
+                re.escape(marker.getvalue()),
+            )
             file_stream.seek(0)
             content = file_stream.read()
-            sheets = content.split(separator)
-            named_contents = []
-            for sheet in sheets:
-                if sheet == "":  # skip empty named sheet
-                    continue
-
-                named_contents.append(self.__get_named_content(sheet))
-            self.content_array = named_contents
-
+            if isinstance(content, bytes):
+                encoding = keywords.get("encoding", "utf-8")
+                content = content.decode(skip_bom(encoding))
+            sheets = re.split(separator, content)
+            self.content_array = [
+                self.__get_named_content(sheet) for sheet in sheets if sheet
+            ]
         else:
             if hasattr(file_stream, "seek"):
                 file_stream.seek(0)
             self.content_array = [NamedContent(self.file_type, file_stream)]
 
     def __get_named_content(self, sheet):
-        if self.__line_terminator not in ("\n", "\r\n"):
+        if self.__dialect.lineterminator not in ("\n", "\r\n"):
             # csv.reader only knows the standard line breaks
-            sheet = sheet.replace(self.__line_terminator, "\n")
+            sheet = sheet.replace(self.__dialect.lineterminator, "\n")
         stream = compact.StringIO(sheet)
-        # csv.writer quotes the sheet name if it has a delimiter or a quote,
-        # hence the first row has to be parsed as csv too
-        csv_format = {
-            key: value
-            for key, value in self.keywords.items()
-            if key in CSV_FORMAT_KEYWORDS
-        }
-        header = next(csv.reader(stream, **csv_format))
+        header = next(csv.reader(stream, self.__dialect))
         result = re.match(constants.SEPARATOR_MATCHER, header[0], re.DOTALL)
         return NamedContent(result.group(1), compact.StringIO(stream.read()))
 

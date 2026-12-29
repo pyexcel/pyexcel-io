@@ -2,6 +2,17 @@ name: pyexcel-io
 organisation: pyexcel
 releases:
 - changes:
+  - action: fixed
+    details:
+    - Skip the UTF-8 byte order mark when reading CSV, TSV and CSVZ content as UTF-8.
+    - Read quoted sheet separators in CSV and TSV streams using the selected dialect.
+  - action: updated
+    details:
+    - Decode binary CSV and TSV streams before splitting them into sheets.
+    - Read CR-delimited CSVZ and TSVZ records without changing quoted line breaks.
+  version: 0.6.13
+  date: 29.12.2026
+- changes:
   - action: updated
     details:
     - Close an opened reader if selecting sheets or collecting their rows fails.

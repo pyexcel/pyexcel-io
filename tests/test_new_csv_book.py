@@ -1,5 +1,6 @@
 import os
-from io import StringIO
+import csv
+from io import BytesIO, StringIO
 from textwrap import dedent
 from unittest import TestCase
 
@@ -484,6 +485,47 @@ def test_sheet_names_in_a_stream_with_custom_delimiter():
     assert result == data
 
 
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"quoting": csv.QUOTE_ALL, "quotechar": "'"},
+        {"quoting": csv.QUOTE_NONNUMERIC},
+        {"delimiter": "-"},
+    ],
+)
+def test_multiple_sheets_with_quoted_separators(file_type, options):
+    data = {
+        "Sales": [["A", "---pyexcel---"]],
+        "Empty": [],
+        "Costs": [["B", 3]],
+    }
+    stream = StringIO()
+    save_data(stream, data, file_type=file_type, **options)
+
+    result = get_data(
+        stream, file_type=file_type, multiple_sheets=True, **options
+    )
+    assert list(result.items()) == list(data.items())
+
+
+def test_multiple_sheets_with_unix_dialect():
+    data = {"Sales": [[5]], "Costs": [[3]]}
+    stream = StringIO()
+    save_data(stream, data, dialect="unix")
+
+    assert get_data(stream, multiple_sheets=True, dialect="unix") == data
+
+
+def test_quoted_marker_is_data_with_unquoted_separators():
+    stream = StringIO(
+        '---pyexcel:Notes---\r\n"---pyexcel---"\r\n---pyexcel---\r\n'
+    )
+    assert get_data(stream, multiple_sheets=True) == {
+        "Notes": [["---pyexcel---"]]
+    }
+
+
 @pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r"])
 def test_multiple_sheets_in_a_stream_keep_line_breaks_in_cells(line_break):
     data = {"a": [["x%sy" % line_break, 1]], "b": [[2]]}
@@ -501,3 +543,18 @@ def test_multiple_sheets_in_a_stream_with_line_terminator(terminator):
     save_data(stream, data, lineterminator=terminator)
     result = get_data(stream, multiple_sheets=True, lineterminator=terminator)
     assert result == data
+
+
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16"])
+def test_multiple_sheets_from_a_binary_stream(file_type, encoding):
+    data = {"销售,华东": [['"苹果",\r\n加急', 2]], "采购": [["茶叶", 3]]}
+    stream = StringIO()
+    save_data(stream, data, file_type=file_type)
+    upload = BytesIO(stream.getvalue().encode(encoding))
+    options = {"encoding": encoding} if encoding == "utf-16" else {}
+
+    result = get_data(
+        upload, file_type=file_type, multiple_sheets=True, **options
+    )
+    assert list(result.items()) == list(data.items())

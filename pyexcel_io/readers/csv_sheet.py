@@ -10,6 +10,7 @@ csv file reader
 
 import io
 import csv
+import codecs
 
 import pyexcel_io.service as service
 import pyexcel_io._compact as compact
@@ -23,6 +24,13 @@ DEFAULT_CSV_STREAM_FILE_FORMATTER = (
     "---%s:" % constants.DEFAULT_NAME + "%s---%s"
 )
 DEFAULT_NEWLINE = "\r\n"
+
+
+def skip_bom(encoding):
+    """Return a codec for ``encoding`` that skips a UTF-8 byte order mark."""
+    if encoding and codecs.lookup(encoding).name == "utf-8":
+        return "utf-8-sig"
+    return encoding
 
 
 class _MappedReader(io.RawIOBase):
@@ -46,6 +54,7 @@ class CSVMemoryMapIterator:
     def __init__(self, mmap_obj, encoding):
         self._mapping = mmap_obj
         self._text = None
+        self._at_start = True
         if encoding == "utf-8":
             return
         if encoding not in (
@@ -70,7 +79,9 @@ class CSVMemoryMapIterator:
         line = self._mapping.readline()
         if not line:
             raise StopIteration
-        return line.decode("utf-8")
+        codec = "utf-8-sig" if self._at_start else "utf-8"
+        self._at_start = False
+        return line.decode(codec)
 
     def close(self):
         if self._text is not None:
@@ -158,7 +169,7 @@ class CSVFileReader(CSVSheetReader):
         unicode_reader = open(
             self._native_sheet.payload,
             "r",
-            encoding=self._encoding,
+            encoding=skip_bom(self._encoding),
             newline="",
         )
         return unicode_reader
@@ -174,7 +185,9 @@ class CSVinMemoryReader(CSVSheetReader):
             # we will do the conversion to StriongIO but that
             # comes at a cost.
             content = self._native_sheet.payload.read()
-            unicode_reader = compact.StringIO(content.decode(self._encoding))
+            unicode_reader = compact.StringIO(
+                content.decode(skip_bom(self._encoding))
+            )
         else:
             unicode_reader = self._native_sheet.payload
 

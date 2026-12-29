@@ -1,6 +1,21 @@
 Change log
 ================================================================================
 
+0.6.13 - 29.12.2026
+--------------------------------------------------------------------------------
+
+**fixed**
+
+#. Skip the UTF-8 byte order mark when reading CSV, TSV and CSVZ content as
+   UTF-8.
+#. Read quoted sheet separators in CSV and TSV streams using the selected
+   dialect.
+
+**updated**
+
+#. Decode binary CSV and TSV streams before splitting them into sheets.
+#. Read CR-delimited CSVZ and TSVZ records without changing quoted line breaks.
+
 0.6.12 - 28.12.2026
 --------------------------------------------------------------------------------
 

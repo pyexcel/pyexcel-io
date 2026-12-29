@@ -19,7 +19,7 @@ except ImportError:
 from pyexcel_io import constants
 from pyexcel_io.sheet import NamedContent
 from pyexcel_io._compact import StringIO
-from pyexcel_io.readers.csv_sheet import CSVinMemoryReader
+from pyexcel_io.readers.csv_sheet import CSVinMemoryReader, skip_bom
 from pyexcel_io.plugin_api.abstract_reader import IReader
 
 
@@ -53,7 +53,7 @@ class FileReader(IReader):
             encoding = self.keywords.get("encoding")
             if encoding is None:
                 encoding = chardet.detect(content)["encoding"]
-            sheet = StringIO(content.decode(encoding))
+            sheet = StringIO(content.decode(skip_bom(encoding)), newline="")
         else:
             sheet = StringIO()
 

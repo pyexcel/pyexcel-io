@@ -1,6 +1,6 @@
 
 
-19 contributors
+23 contributors
 ================================================================================
 
 In alphabetical order:
@@ -11,10 +11,13 @@ In alphabetical order:
 * `Jialin <https://github.com/labudoge>`_
 * `John Vandenberg <https://github.com/jayvdb>`_
 * `Kaushik <https://github.com/cosmoh8sgrass>`_
+* `lastpage-krabbypatty <https://github.com/shijinkun>`_
 * `leofratu <https://github.com/leofratu>`_
+* `menttii <https://github.com/menttii>`_
 * `Mrunmayee Daware <https://github.com/Mrun25>`_
 * `Nash Aschenbath <https://github.com/Aschenbath>`_
 * `Orxan Mammadov <https://github.com/orxanmammadov>`_
+* `Quantai <https://github.com/quantai1314>`_
 * `ShaheedHaque <https://github.com/ShaheedHaque>`_
 * `SleepyBeethoven <https://github.com/SleepyBeethoven>`_
 * `Stephen J. Fuhry <https://github.com/fuhrysteve>`_
@@ -22,5 +25,6 @@ In alphabetical order:
 * `Thomas-designer33 <https://github.com/Thomas-designer33>`_
 * `Vincent Raspal <https://github.com/vinraspa>`_
 * `Víctor Antonio Hernández Monroy <https://github.com/antherkiv>`_
+* `Yang <https://github.com/wycoding>`_
 * `yipingzhang169-sudo <https://github.com/yipingzhang169-sudo>`_
 * `Yoshihito Shinnaka <https://github.com/lkjsxc>`_
