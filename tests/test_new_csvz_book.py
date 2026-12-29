@@ -60,6 +60,15 @@ class TestCSVZ(TestCase):
         self.assertEqual(list(data), ["reports/sales"])
         self.assertEqual(data["reports/sales"], [[42]])
 
+    def test_carriage_return_records(self):
+        sep = "," if self.file_type == "csvz" else "\t"
+        text = f'1{sep}"a\rb"\r2{sep}c\r'
+        with zipfile.ZipFile(self.file, "w") as archive:
+            archive.writestr("rows." + self.file_type[:3], text)
+
+        data = get_data(self.file)
+        self.assertEqual(data["rows"], [[1, "a\rb"], [2, "c"]])
+
     def test_empty_sheet_before_data(self):
         sheets = OrderedDict([("Empty", []), ("Filled", [[1, 2]])])
         save_data(self.file, sheets)

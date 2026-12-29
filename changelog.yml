@@ -5,6 +5,9 @@ releases:
   - action: fixed
     details:
     - Read quoted sheet separators in CSV and TSV streams using the selected dialect.
+  - action: updated
+    details:
+    - Read CR-delimited CSVZ and TSVZ records without changing quoted line breaks.
   version: unreleased
   date: tbd
 - changes:

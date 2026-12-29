@@ -53,7 +53,7 @@ class FileReader(IReader):
             encoding = self.keywords.get("encoding")
             if encoding is None:
                 encoding = chardet.detect(content)["encoding"]
-            sheet = StringIO(content.decode(encoding))
+            sheet = StringIO(content.decode(encoding), newline="")
         else:
             sheet = StringIO()
 
