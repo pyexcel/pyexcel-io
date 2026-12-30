@@ -4,8 +4,12 @@ releases:
 - changes:
   - action: updated
     details:
+    - Read a CSV cell with commas as an integer only when they group thousands, so 12,50 and 1,2,3 stay as text.
+    - Read a signed CSV integer with grouped thousands, such as -1,234, as an integer.
+    - Read CR-delimited CSV and TSV from text, bytes, BytesIO and UTF-8 memory maps without changing quoted line breaks.
+    - Write ODS dates with four-digit years on platforms where strftime drops leading zeros.
     - Avoid fetching an extra row or cell with the default pagination filters and integer bounds supported by itertools.islice.
-  version: unreleased
+  version: 0.6.14
   date: tbd
 - changes:
   - action: fixed

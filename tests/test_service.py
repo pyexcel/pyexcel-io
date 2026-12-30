@@ -191,6 +191,13 @@ def test_ods_date_value():
     eq_(actual, "2020-10-06")
 
 
+def test_ods_date_with_short_year():
+    value = datetime(42, 1, 2).date()
+    encoded = ods_date_value(value)
+    assert encoded == "0042-01-02"
+    assert date_value(encoded) == value
+
+
 def test_time_value_returns_time_delta():
     test_time_value = "PT720H00M01S"
     delta = time_value(test_time_value)

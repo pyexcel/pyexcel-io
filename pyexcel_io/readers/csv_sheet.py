@@ -52,12 +52,8 @@ class CSVMemoryMapIterator:
     """Decode multibyte input before looking for physical line endings."""
 
     def __init__(self, mmap_obj, encoding):
-        self._mapping = mmap_obj
-        self._text = None
-        self._at_start = True
-        if encoding == "utf-8":
-            return
         if encoding not in (
+            "utf-8",
             "utf-16",
             "utf-16-le",
             "utf-16-be",
@@ -67,25 +63,17 @@ class CSVMemoryMapIterator:
         ):
             raise Exception("Encoding %s is not supported" % encoding)
         self._text = io.TextIOWrapper(
-            _MappedReader(mmap_obj), encoding=encoding, newline=""
+            _MappedReader(mmap_obj), encoding=skip_bom(encoding), newline=""
         )
 
     def __iter__(self):
         return self
 
     def __next__(self):
-        if self._text is not None:
-            return next(self._text)
-        line = self._mapping.readline()
-        if not line:
-            raise StopIteration
-        codec = "utf-8-sig" if self._at_start else "utf-8"
-        self._at_start = False
-        return line.decode(codec)
+        return next(self._text)
 
     def close(self):
-        if self._text is not None:
-            self._text.close()
+        self._text.close()
 
 
 class CSVSheetReader(ISheet):
@@ -186,7 +174,7 @@ class CSVinMemoryReader(CSVSheetReader):
             # comes at a cost.
             content = self._native_sheet.payload.read()
             unicode_reader = compact.StringIO(
-                content.decode(skip_bom(self._encoding))
+                content.decode(skip_bom(self._encoding)), newline=""
             )
         else:
             unicode_reader = self._native_sheet.payload
