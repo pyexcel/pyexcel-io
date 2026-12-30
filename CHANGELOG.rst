@@ -11,6 +11,8 @@ Change log
    12,50 and 1,2,3 stay as text.
 #. Read a signed CSV integer with grouped thousands, such as -1,234, as an
    integer.
+#. Keep the leading zeros of a signed CSV cell, such as -007, as already done
+   without the sign.
 #. Read CR-delimited CSV and TSV from text, bytes, BytesIO and UTF-8 memory maps
    without changing quoted line breaks.
 #. Write ODS dates with four-digit years on platforms where strftime drops
