@@ -2,6 +2,12 @@ name: pyexcel-io
 organisation: pyexcel
 releases:
 - changes:
+  - action: updated
+    details:
+    - Avoid fetching an extra row or cell with the default pagination filters and integer bounds supported by itertools.islice.
+  version: unreleased
+  date: tbd
+- changes:
   - action: fixed
     details:
     - Skip the UTF-8 byte order mark when reading CSV, TSV and CSVZ content as UTF-8.

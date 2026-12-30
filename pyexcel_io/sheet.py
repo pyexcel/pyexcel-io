@@ -8,10 +8,23 @@ The io interface to file extensions
 :license: New BSD License, see LICENSE for more details
 """
 
+import sys
+from itertools import islice
+
 import pyexcel_io.constants as constants
 from pyexcel_io.utils import _index_filter
 from pyexcel_io._compact import irange
 from pyexcel_io.plugin_api import NamedContent  # noqa: F401
+
+
+def _page_bounds(start, limit, selector):
+    """Return islice bounds, or None to keep the index callback."""
+    if selector is _index_filter and type(start) is int and type(limit) is int:
+        # A negative start still counts towards the requested limit.
+        stop = max(0, start + limit) if limit > 0 else None
+        if start <= sys.maxsize and (stop is None or stop <= sys.maxsize):
+            return max(0, start), stop
+    return None
 
 
 class SheetReader(object):
@@ -50,18 +63,27 @@ class SheetReader(object):
             self._skip_row = skip_row_func
         if skip_column_func:
             self._skip_column = skip_column_func
+        bounds = _page_bounds(start_column, column_limit, self._skip_column)
+        first, stop = bounds or (None, None)
+        # Use an inclusive last index to stop after processing that cell.
+        last = stop - 1 if stop is not None else None
+        self._column_bounds = first, last
 
     def to_array(self):
         """2 dimensional representation of the content"""
-        for row_index, row in enumerate(self.row_iterator()):
-            row_position = self._skip_row(
-                row_index, self._start_row, self._row_limit
-            )
-            if row_position == constants.SKIP_DATA:
-                continue
-
-            elif row_position == constants.STOP_ITERATION:
-                break
+        rows = self.row_iterator()
+        bounds = _page_bounds(self._start_row, self._row_limit, self._skip_row)
+        if bounds is not None:
+            rows = islice(rows, *bounds)
+        for row_index, row in enumerate(rows):
+            if bounds is None:
+                row_position = self._skip_row(
+                    row_index, self._start_row, self._row_limit
+                )
+                if row_position == constants.SKIP_DATA:
+                    continue
+                if row_position == constants.STOP_ITERATION:
+                    break
 
             return_row = self._collect_row(row)
             if self._skip_empty_rows and len(return_row) < 1:
@@ -75,18 +97,34 @@ class SheetReader(object):
 
     def _collect_row(self, row):
         """Buffer only empty cells until we know they are not trailing."""
+        columns = self.column_iterator(row)
+        first, last = self._column_bounds
+        if last is not None and last <= 0:
+            if last < 0:
+                return []
+            # A first-column projection needs no trailing-cell buffers.
+            for value in columns:
+                if self.keep_trailing_empty_cells or (
+                    value is not None and value != ""
+                ):
+                    return [value]
+                break
+            return []
+
         return_row = []
         pending_empty_cells = []
 
-        for column_index, cell_value in enumerate(self.column_iterator(row)):
-            column_position = self._skip_column(
-                column_index, self._start_column, self._column_limit
-            )
-            if column_position == constants.SKIP_DATA:
+        for column_index, cell_value in enumerate(columns):
+            if first is None:
+                column_position = self._skip_column(
+                    column_index, self._start_column, self._column_limit
+                )
+                if column_position == constants.SKIP_DATA:
+                    continue
+                if column_position == constants.STOP_ITERATION:
+                    break
+            elif column_index < first:
                 continue
-
-            elif column_position == constants.STOP_ITERATION:
-                break
 
             if self.keep_trailing_empty_cells:
                 return_row.append(cell_value)
@@ -97,6 +135,10 @@ class SheetReader(object):
                 return_row.append(cell_value)
             else:
                 pending_empty_cells.append(cell_value)
+
+            # Stop here, before the plugin produces the next cell.
+            if column_index == last:
+                break
 
         return return_row
 
