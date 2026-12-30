@@ -17,7 +17,7 @@ from pyexcel_io import constants, exceptions
 # 1,234,567 or, as grouped in India, 12,34,567. Other commas do not group
 # thousands: 12,50 can be a decimal number and 1,2,3 a list.
 GROUPED_INTEGER = re.compile(
-    r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}"
+    r"[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3})"
 )
 
 
