@@ -128,13 +128,9 @@ def date_value(value):
 
 def time_value(value):
     """Convert ODS time values, keeping fractions to microsecond precision."""
-    import re
-
-    results = re.match(r"-?PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
+    results = re.fullmatch(r"-?PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
     if results:
         negative = value.startswith("-")
-        if negative and results.end() != len(value):
-            return None
         hour = int(results.group(1))
         minute = int(results.group(2))
         second = int(results.group(3))

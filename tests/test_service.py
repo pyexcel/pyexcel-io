@@ -3,7 +3,6 @@ from datetime import time, datetime, timedelta
 
 import pytest
 from pyexcel_io import get_data
-
 from pyexcel_io.service import (
     date_value,
     time_value,
@@ -243,6 +242,13 @@ def test_time_value_fractional_seconds(text, expected):
 )
 def test_time_value_negative_duration(text, expected):
     assert time_value(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text", ["PT01H02M03Strailing", "PT25H00M00.5Sfoo", "PT00H00M01S\n"]
+)
+def test_time_value_rejects_trailing_text(text):
+    assert time_value(text) is None
 
 
 def test_time_value_positive_overflow():
