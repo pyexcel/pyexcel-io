@@ -8,6 +8,8 @@ Change log
 
 #. Read a CSV cell with commas as an integer only when they group thousands, so
    12,50 and 1,2,3 stay as text.
+#. Read CR-delimited CSV and TSV from text, bytes, BytesIO and UTF-8 memory maps
+   without changing quoted line breaks.
 
 0.6.13 - 29.12.2026
 --------------------------------------------------------------------------------
