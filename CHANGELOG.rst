@@ -1,11 +1,12 @@
 Change log
 ================================================================================
 
-0.6.14 - tbd
+0.6.14 - 30.12.2026
 --------------------------------------------------------------------------------
 
 **updated**
 
+#. Import a row into a SQL table when its last cells are missing.
 #. Honor the requested encoding when writing CSVZ and TSVZ sheets.
 #. Read a CSV cell with commas as an integer only when they group thousands, so
    12,50 and 1,2,3 stay as text.
