@@ -74,6 +74,22 @@ class TestCSVZ(TestCase):
         save_data(self.file, sheets)
         self.assertEqual(get_data(self.file), sheets)
 
+    def test_writing_with_explicit_encoding(self):
+        sheets = {"prices": [["café", "€"]]}
+        save_data(self.file, sheets, encoding="cp1252")
+
+        separator = b"," if self.file_type == "csvz" else b"\t"
+        with zipfile.ZipFile(self.file) as archive:
+            content = archive.read("prices." + self.file_type[:3])
+        self.assertEqual(content, b"caf\xe9" + separator + b"\x80\r\n")
+        self.assertEqual(get_data(self.file, encoding="cp1252"), sheets)
+
+    def test_writing_with_none_encoding_keeps_utf8(self):
+        save_data(self.file, {"names": [["中文"]]}, encoding=None)
+        with zipfile.ZipFile(self.file) as archive:
+            content = archive.read("names." + self.file_type[:3])
+        self.assertEqual(content, "中文\r\n".encode("utf-8"))
+
     def test_explicit_encoding_takes_precedence(self):
         # A short sample is ambiguous: byte 0x9c is £ in code page 437.
         text = self.result.replace("中", "A").replace("文", "£")
