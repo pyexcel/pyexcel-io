@@ -2,6 +2,12 @@ name: pyexcel-io
 organisation: pyexcel
 releases:
 - changes:
+  - action: updated
+    details:
+    - Read a CSV cell with commas as an integer only when they group thousands, so 12,50 and 1,2,3 stay as text.
+  version: 0.6.14
+  date: tbd
+- changes:
   - action: fixed
     details:
     - Skip the UTF-8 byte order mark when reading CSV, TSV and CSVZ content as UTF-8.
