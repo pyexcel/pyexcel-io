@@ -57,7 +57,9 @@ class SQLTableWriter(ISheetWriter):
                 if index in self.adapter.column_name_mapping_dict:
                     another_new_array.append(element)
             new_array = another_new_array
-        row = dict(zip(self.adapter.column_names, new_array))
+        # the empty cells at the end of a row may be missing
+        row = dict.fromkeys(self.adapter.column_names)
+        row.update(zip(self.adapter.column_names, new_array))
         obj = None
         if self.adapter.row_initializer:
             # allow initinalizer to return None

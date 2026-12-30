@@ -15,6 +15,7 @@ from sqlalchemy import (
     create_engine,
 )
 from sqlalchemy.orm import backref, relationship, sessionmaker
+from pyexcel_io import save_data
 from pyexcel_io.reader import EncapsulatedSheetReader
 from pyexcel_io._compact import OrderedDict
 from pyexcel_io.database.common import (
@@ -509,6 +510,30 @@ class TestZeroRead(TestCase):
         content = [[], []]
         # 'pyexcel' here is the table name
         assert list(data) == content
+        mysession.close()
+
+
+class TestShortRows(TestCase):
+    def setUp(self):
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+
+    def test_missing_cells_are_empty(self):
+        mysession = Session()
+        importer = SQLTableImporter(mysession)
+        adapter = SQLTableImportAdapter(Pyexcel)
+        adapter.column_names = ["id", "name", "weight", "birth"]
+        importer.append(adapter)
+        rows = [[1, "Adam", 11.25, datetime.date(2014, 11, 11)], [2, "Smith"]]
+        save_data(importer, {adapter.get_name(): rows}, file_type="sql")
+        results = QuerysetsReader(
+            mysession.query(Pyexcel).order_by(Pyexcel.id).all(),
+            ["id", "name", "weight", "birth"],
+        ).to_array()
+        assert list(results)[1:] == [
+            [1, "Adam", 11.25, "2014-11-11"],
+            [2, "Smith", None, None],
+        ]
         mysession.close()
 
 
