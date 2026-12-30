@@ -3,7 +3,6 @@ from datetime import time, datetime, timedelta
 
 import pytest
 from pyexcel_io import get_data
-
 from pyexcel_io.service import (
     date_value,
     time_value,
@@ -82,6 +81,22 @@ def test_detect_int_value():
 def test_detect_float_value():
     result = detect_float_value("123.1")
     eq_(result, 123.1)
+
+
+@pytest.mark.parametrize("text", ["007", "-007", "+0123", "-00", "-0123.5"])
+def test_leading_zeros_are_not_a_number(text):
+    assert detect_int_value(text) is None
+    assert detect_float_value(text) is None
+
+
+@pytest.mark.parametrize("text", ["0", "-0", "+0", "-10", "+100"])
+def test_signed_int_without_leading_zeros(text):
+    assert detect_int_value(text) == int(text)
+
+
+@pytest.mark.parametrize("text", ["0.5", "-0.5", "+0.25", "0.", "-0."])
+def test_signed_float_without_leading_zeros(text):
+    assert detect_float_value(text) == float(text)
 
 
 def test_suppression_of_pep_0515_int():
@@ -191,6 +206,13 @@ def test_ods_date_value():
     eq_(actual, "2020-10-06")
 
 
+def test_ods_date_with_short_year():
+    value = datetime(42, 1, 2).date()
+    encoded = ods_date_value(value)
+    assert encoded == "0042-01-02"
+    assert date_value(encoded) == value
+
+
 def test_time_value_returns_time_delta():
     test_time_value = "PT720H00M01S"
     delta = time_value(test_time_value)
@@ -236,6 +258,13 @@ def test_time_value_fractional_seconds(text, expected):
 )
 def test_time_value_negative_duration(text, expected):
     assert time_value(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text", ["PT01H02M03Strailing", "PT25H00M00.5Sfoo", "PT00H00M01S\n"]
+)
+def test_time_value_rejects_trailing_text(text):
+    assert time_value(text) is None
 
 
 def test_time_value_positive_overflow():

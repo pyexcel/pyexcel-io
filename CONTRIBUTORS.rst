@@ -1,6 +1,6 @@
 
 
-23 contributors
+26 contributors
 ================================================================================
 
 In alphabetical order:
@@ -18,6 +18,9 @@ In alphabetical order:
 * `Nash Aschenbath <https://github.com/Aschenbath>`_
 * `Orxan Mammadov <https://github.com/orxanmammadov>`_
 * `Quantai <https://github.com/quantai1314>`_
+* `resenorlando <https://github.com/resenorlando>`_
+* `sangcodex <https://github.com/sangcodex>`_
+* `ScrolListry <https://github.com/ScrolListry>`_
 * `ShaheedHaque <https://github.com/ShaheedHaque>`_
 * `SleepyBeethoven <https://github.com/SleepyBeethoven>`_
 * `Stephen J. Fuhry <https://github.com/fuhrysteve>`_

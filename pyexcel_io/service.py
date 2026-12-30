@@ -14,6 +14,12 @@ import datetime
 
 from pyexcel_io import constants, exceptions
 
+# 1,234,567 or, as grouped in India, 12,34,567. Other commas do not group
+# thousands: 12,50 can be a decimal number and 1,2,3 a list.
+GROUPED_INTEGER = re.compile(
+    r"[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3})"
+)
+
 
 def has_no_digits_in_float(value):
     """check if a float value had zero value in digits"""
@@ -46,12 +52,13 @@ def detect_date_value(cell_text):
 def detect_float_value(
     cell_text, pep_0515_off=True, ignore_nan_text=False, default_float_nan=None
 ):
+    digits = cell_text.lstrip("+-")
     should_we_skip_it = (
-        cell_text.startswith("0") and cell_text.startswith("0.") is False
+        digits.startswith("0") and digits.startswith("0.") is False
     )
     if should_we_skip_it:
         # do not convert if a number starts with 0
-        # e.g. 014325
+        # e.g. 014325 or -014325
         return None
 
     if pep_0515_off and "_" in cell_text:
@@ -76,7 +83,8 @@ def detect_float_value(
 
 
 def detect_int_value(cell_text, pep_0515_off=True):
-    if cell_text.startswith("0") and len(cell_text) > 1:
+    digits = cell_text.lstrip("+-")
+    if digits.startswith("0") and len(digits) > 1:
         return None
 
     if pep_0515_off and "_" in cell_text:
@@ -86,13 +94,10 @@ def detect_int_value(cell_text, pep_0515_off=True):
         return int(cell_text)
 
     except ValueError:
-        pattern = "([0-9]+,)*[0-9]+$"
-        if re.match(pattern, cell_text):
-            integer_string = cell_text.replace(",", "")
-            return int(integer_string)
+        if GROUPED_INTEGER.fullmatch(cell_text):
+            return int(cell_text.replace(",", ""))
 
-        else:
-            return None
+        return None
 
 
 def float_value(value):
@@ -125,13 +130,9 @@ def date_value(value):
 
 def time_value(value):
     """Convert ODS time values, keeping fractions to microsecond precision."""
-    import re
-
-    results = re.match(r"-?PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
+    results = re.fullmatch(r"-?PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
     if results:
         negative = value.startswith("-")
-        if negative and results.end() != len(value):
-            return None
         hour = int(results.group(1))
         minute = int(results.group(2))
         second = int(results.group(3))
@@ -214,7 +215,7 @@ def ods_float_value(value):
 
 
 def ods_date_value(value):
-    return value.strftime("%Y-%m-%d")
+    return datetime.date.isoformat(value)
 
 
 def ods_time_value(value):
