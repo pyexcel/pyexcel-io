@@ -1,6 +1,6 @@
 import mmap
+from io import StringIO
 
-from pyexcel_io.book import _convert_content_to_stream
 from pyexcel_io.readers.csv_sheet import CSVMemoryMapIterator, skip_bom
 from pyexcel_io.readers.csv_in_memory import MemoryReader
 
@@ -22,6 +22,6 @@ class ContentReader(MemoryReader):
             if isinstance(file_content, bytes):
                 file_content = file_content.decode(skip_bom(encoding))
 
-            file_stream = _convert_content_to_stream(file_content, file_type)
+            file_stream = StringIO(file_content, newline="")
 
         return file_stream
