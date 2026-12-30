@@ -8,6 +8,8 @@ Change log
 
 #. Read a CSV cell with commas as an integer only when they group thousands, so
    12,50 and 1,2,3 stay as text.
+#. Write ODS dates with four-digit years on platforms where strftime drops
+   leading zeros.
 
 0.6.13 - 29.12.2026
 --------------------------------------------------------------------------------
