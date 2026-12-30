@@ -4,6 +4,7 @@ releases:
 - changes:
   - action: updated
     details:
+    - Import a row into a SQL table when its last cells are missing.
     - Honor the requested encoding when writing CSVZ and TSVZ sheets.
     - Read a CSV cell with commas as an integer only when they group thousands, so 12,50 and 1,2,3 stay as text.
     - Read a signed CSV integer with grouped thousands, such as -1,234, as an integer.
@@ -13,7 +14,7 @@ releases:
     - Write ODS dates with four-digit years on platforms where strftime drops leading zeros.
     - Reject trailing text after positive ODS times and durations, as for negative durations.
   version: 0.6.14
-  date: tbd
+  date: 30.12.2026
 - changes:
   - action: fixed
     details:
