@@ -217,7 +217,7 @@ def ods_float_value(value):
 
 
 def ods_date_value(value):
-    return value.strftime("%Y-%m-%d")
+    return datetime.date.isoformat(value)
 
 
 def ods_time_value(value):
