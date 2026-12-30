@@ -14,6 +14,8 @@ Change log
    without changing quoted line breaks.
 #. Write ODS dates with four-digit years on platforms where strftime drops
    leading zeros.
+#. Reject trailing text after positive ODS times and durations, as for negative
+   durations.
 
 0.6.13 - 29.12.2026
 --------------------------------------------------------------------------------
