@@ -14,6 +14,12 @@ import datetime
 
 from pyexcel_io import constants, exceptions
 
+# 1,234,567 or, as grouped in India, 12,34,567. Other commas do not group
+# thousands: 12,50 can be a decimal number and 1,2,3 a list.
+GROUPED_INTEGER = re.compile(
+    r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}"
+)
+
 
 def has_no_digits_in_float(value):
     """check if a float value had zero value in digits"""
@@ -86,13 +92,10 @@ def detect_int_value(cell_text, pep_0515_off=True):
         return int(cell_text)
 
     except ValueError:
-        pattern = "([0-9]+,)*[0-9]+$"
-        if re.match(pattern, cell_text):
-            integer_string = cell_text.replace(",", "")
-            return int(integer_string)
+        if GROUPED_INTEGER.fullmatch(cell_text):
+            return int(cell_text.replace(",", ""))
 
-        else:
-            return None
+        return None
 
 
 def float_value(value):
