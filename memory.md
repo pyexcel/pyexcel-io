@@ -15,6 +15,9 @@ Read [AGENT.md](AGENT.md) for the mandatory memory workflow and existing changel
 
 ## Plugin registration and layout
 - CSV and TSV share `CSVSheetReader`, which applies type detection only to nonempty strings and preserves floats returned by `csv.reader` with `csv.QUOTE_NONNUMERIC`.
+- `service.detect_int_value` drops commas only when they group thousands (`1,234,567` or the Indian `12,34,567`), with an optional sign. Other text with commas, such as `12,50`, is left as it is.
+- CSV and TSV content and decoded BytesIO use `StringIO(newline="")`. UTF-8 mappings share the UTF-16/32 text wrapper so bare CR ends a record outside quotes.
+- `service.ods_date_value` uses the date portion of both dates and datetimes and always writes a four-digit year.
 - For multi-sheet CSV and TSV streams, the reader decodes binary input using the requested encoding (UTF-8 by default) before splitting sheets. It renders the `---pyexcel---` separator with the selected CSV dialect and matches it at line boundaries. A matching last field in a longer row stays in the data. Data rows are parsed only when the sheet is read.
 - The CSVZ and TSVZ reader skips encoding detection for empty archive entries and returns an empty sheet. For nonempty entries, it preserves CR, LF, and CRLF for the CSV parser.
 - The CSVZ and TSVZ writer encodes each sheet before writing its ZIP entry. Omitting `encoding` or passing `None` keeps UTF-8.
