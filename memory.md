@@ -16,6 +16,7 @@ Read [AGENT.md](AGENT.md) for the mandatory memory workflow and existing changel
 ## Plugin registration and layout
 - CSV and TSV share `CSVSheetReader`, which applies type detection only to nonempty strings and preserves floats returned by `csv.reader` with `csv.QUOTE_NONNUMERIC`.
 - `service.detect_int_value` drops commas only when they group thousands (`1,234,567` or the Indian `12,34,567`). Other text with commas, such as `12,50`, is left as it is.
+- CSV and TSV content and decoded BytesIO use `StringIO(newline="")`. UTF-8 mappings share the UTF-16/32 text wrapper so bare CR ends a record outside quotes.
 - For multi-sheet CSV and TSV streams, the reader decodes binary input using the requested encoding (UTF-8 by default) before splitting sheets. It renders the `---pyexcel---` separator with the selected CSV dialect and matches it at line boundaries. A matching last field in a longer row stays in the data. Data rows are parsed only when the sheet is read.
 - The CSVZ and TSVZ reader skips encoding detection for empty archive entries and returns an empty sheet. For nonempty entries, it preserves CR, LF, and CRLF for the CSV parser.
 - Package import calls `plugins.load_plugins` to scan `pyexcel_` packages via lml, excluding `pyexcel_io`, `pyexcel_webio`, and `pyexcel_text`, and explicitly includes built-in readers, writers, and database plugins. `plugins.py` contains old and v2 managers plus `IOPluginInfoChain` and `IOPluginInfoChainV2`; v2 keys combine location and file type.

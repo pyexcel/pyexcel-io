@@ -218,7 +218,15 @@ def test_file_reader_preserves_embedded_newlines(
 
 
 @pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
-@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_cr_records_in_memory(file_type, delimiter):
+    text = '"first\rsecond"' + delimiter + "ok\rtail" + delimiter + "end\r"
+    for content in (text, text.encode(), BytesIO(text.encode())):
+        rows = get_data(content, file_type=file_type)[file_type]
+        assert rows == [["first\rsecond", "ok"], ["tail", "end"]]
+
+
+@pytest.mark.parametrize("file_type,delimiter", [("csv", ","), ("tsv", "\t")])
+@pytest.mark.parametrize("ending", ["\n", "\r\n", "\r"])
 @pytest.mark.parametrize("skip_empty_rows", [False, True])
 def test_utf8_mmap_keeps_records_after_blank_lines(
     tmp_path, file_type, delimiter, ending, skip_empty_rows
