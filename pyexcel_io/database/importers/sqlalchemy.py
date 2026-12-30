@@ -86,13 +86,17 @@ class SQLBookWriter(IWriter):
     def __init__(self, file_content, _, auto_commit=True, **keywords):
         self.__importer = file_content
         self.__auto_commit = auto_commit
+        self.__bulk_size = keywords.get("bulk_size", 1000)
 
     def create_sheet(self, sheet_name):
         sheet_writer = None
         adapter = self.__importer.get(sheet_name)
         if adapter:
             sheet_writer = SQLTableWriter(
-                self.__importer, adapter, auto_commit=self.__auto_commit
+                self.__importer,
+                adapter,
+                auto_commit=self.__auto_commit,
+                bulk_size=self.__bulk_size,
             )
         else:
             raise Exception(

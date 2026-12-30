@@ -4,7 +4,9 @@ import datetime
 import platform
 from unittest import TestCase
 
+import pytest
 from sqlalchemy import (
+    event,
     Date,
     Float,
     Column,
@@ -607,3 +609,28 @@ def read_all(reader):
     for index, sheet in enumerate(reader.content_array):
         result.update({sheet.name: reader.read_sheet(index).to_array()})
     return result
+
+
+@pytest.mark.parametrize(
+    "bulk_size, commits", [(2, 3), (1000, 1), (float("inf"), 1)]
+)
+def test_bulk_size_of_save_data(bulk_size, commits):
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    mysession = Session()
+    committed = []
+    event.listen(mysession, "after_commit", committed.append)
+    importer = SQLTableImporter(mysession)
+    adapter = SQLTableImportAdapter(Pyexcel)
+    adapter.column_names = ["id", "name"]
+    importer.append(adapter)
+    rows = [[index, "Adam %d" % index] for index in range(5)]
+    save_data(
+        importer,
+        {adapter.get_name(): rows},
+        file_type="sql",
+        bulk_size=bulk_size,
+    )
+    assert len(committed) == commits
+    assert mysession.query(Pyexcel).count() == 5
+    mysession.close()
