@@ -6,6 +6,7 @@ Change log
 
 **updated**
 
+#. Honor the requested encoding when writing CSVZ and TSVZ sheets.
 #. Read a CSV cell with commas as an integer only when they group thousands, so
    12,50 and 1,2,3 stay as text.
 #. Read a signed CSV integer with grouped thousands, such as -1,234, as an
