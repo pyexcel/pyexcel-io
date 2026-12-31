@@ -28,6 +28,7 @@ class CSVZipSheetWriter(CSVFileWriter):
 
     def close(self):
         file_name = "%s.%s" % (self._sheet_name, self.file_extension)
-        self.content.seek(0)
-        self._native_book.writestr(file_name, self.content.read())
+        content = self.content.getvalue()
         self.content.close()
+        encoding = "utf-8" if self._encoding is None else self._encoding
+        self._native_book.writestr(file_name, content.encode(encoding))
