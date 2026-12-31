@@ -20,7 +20,7 @@ default: False
 If turned on, the return data will contain trailing empty cells.
 
 
-auto_dectect_datetime
+auto_detect_datetime
 ********************************************************************************
 
 The datetime formats are:
@@ -29,7 +29,10 @@ The datetime formats are:
 #. %Y-%m-%d %H:%M:%S
 #. %Y-%m-%d %H:%M:%S.%f
 
-Any other datetime formats will be thrown as ValueError
+CSV values outside these formats remain text. For example,
+``2014-12-25 11:11:11.123456+05:30`` keeps its UTC offset as part of the
+original string. Extra fractional digits without a suffix are truncated
+to microseconds.
 
 
 csv only parameters

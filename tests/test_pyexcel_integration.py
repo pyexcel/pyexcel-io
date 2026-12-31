@@ -20,6 +20,17 @@ class TestDateFormat(TestCase):
         ]
         pe.save_as(dest_file_name=self.excel_filename, array=self.data)
 
+    def test_csv_datetime_suffixes(self):
+        prefix = "2014-12-25 11:11:11.123456"
+        values = [prefix + suffix for suffix in ("+05:30", "Z", " notes")]
+        pe.save_as(
+            dest_file_name=self.excel_filename,
+            array=[values + [prefix + "789"]],
+        )
+        sheet = pe.get_sheet(file_name=self.excel_filename)
+        expected = datetime.datetime(2014, 12, 25, 11, 11, 11, 123456)
+        self.assertEqual(sheet.to_array(), [values + [expected]])
+
     def test_auto_detect_float(self):
         sheet = pe.get_sheet(file_name=self.excel_filename)
         self.assertEqual(sheet.to_array(), self.data)
