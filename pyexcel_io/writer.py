@@ -14,29 +14,28 @@ class Writer(object):
         self.writer_class = None
 
     def open(self, file_name, **keywords):
-        if self.writer_class is None:
-            self.writer_class = NEW_WRITERS.get_a_plugin(
+        writer_class = self.writer_class
+        if writer_class is None:
+            writer_class = NEW_WRITERS.get_a_plugin(
                 self.file_type, library=self.library, location="file"
             )
-        self.writer = self.writer_class(file_name, self.file_type, **keywords)
+        self.writer = writer_class(file_name, self.file_type, **keywords)
 
     def open_content(self, file_stream, **keywords):
-        if self.writer_class is None:
-            self.writer_class = NEW_WRITERS.get_a_plugin(
+        writer_class = self.writer_class
+        if writer_class is None:
+            writer_class = NEW_WRITERS.get_a_plugin(
                 self.file_type, library=self.library, location="content"
             )
-        self.writer = self.writer_class(
-            file_stream, self.file_type, **keywords
-        )
+        self.writer = writer_class(file_stream, self.file_type, **keywords)
 
     def open_stream(self, file_stream, **keywords):
-        if self.writer_class is None:
-            self.writer_class = NEW_WRITERS.get_a_plugin(
+        writer_class = self.writer_class
+        if writer_class is None:
+            writer_class = NEW_WRITERS.get_a_plugin(
                 self.file_type, library=self.library, location="memory"
             )
-        self.writer = self.writer_class(
-            file_stream, self.file_type, **keywords
-        )
+        self.writer = writer_class(file_stream, self.file_type, **keywords)
 
     def write(self, incoming_dict):
         self.writer.write(incoming_dict)

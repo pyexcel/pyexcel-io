@@ -558,3 +558,34 @@ def test_multiple_sheets_from_a_binary_stream(file_type, encoding):
         upload, file_type=file_type, multiple_sheets=True, **options
     )
     assert list(result.items()) == list(data.items())
+
+
+def test_reader_uses_plugin_for_each_input_location(tmp_path):
+    path = tmp_path / "book.csv"
+    path.write_text("1,2\n", encoding="utf-8")
+    reader = Reader("csv")
+
+    reader.open_content("3,4\n")
+    content = {key: list(value) for key, value in reader.read_all().items()}
+    assert content == {"csv": [[3, 4]]}
+
+    reader.open(str(path))
+    content = {key: list(value) for key, value in reader.read_all().items()}
+    assert content == {path.name: [[1, 2]]}
+    reader.close()
+
+
+def test_writer_uses_plugin_for_each_output_location(tmp_path):
+    path = tmp_path / "book.csv"
+    stream = StringIO()
+    writer = Writer("csv")
+
+    writer.open_stream(stream, single_sheet_in_book=True)
+    writer.write({"pyexcel_sheet1": [[1, 2]]})
+    writer.close()
+    assert stream.getvalue() == "1,2\r\n"
+
+    writer.open(str(path), lineterminator="\n")
+    writer.write({"pyexcel_sheet1": [[3, 4]]})
+    writer.close()
+    assert path.read_text(encoding="utf-8") == "3,4\n"
