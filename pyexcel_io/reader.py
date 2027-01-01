@@ -39,34 +39,37 @@ class Reader(object):
         self.reader_class = None
 
     def open(self, file_name, **keywords):
-        if self.reader_class is None:
-            self.reader_class = NEW_READERS.get_a_plugin(
+        reader_class = self.reader_class
+        if reader_class is None:
+            reader_class = NEW_READERS.get_a_plugin(
                 self.file_type, location="file", library=self.library
             )
         self.keywords, native_sheet_keywords = clean_keywords(keywords)
-        self.reader = self.reader_class(
+        self.reader = reader_class(
             file_name, self.file_type, **native_sheet_keywords
         )
         return self.reader
 
     def open_content(self, file_content, **keywords):
         self.keywords, native_sheet_keywords = clean_keywords(keywords)
-        if self.reader_class is None:
-            self.reader_class = NEW_READERS.get_a_plugin(
+        reader_class = self.reader_class
+        if reader_class is None:
+            reader_class = NEW_READERS.get_a_plugin(
                 self.file_type, location="content", library=self.library
             )
-        self.reader = self.reader_class(
+        self.reader = reader_class(
             file_content, self.file_type, **native_sheet_keywords
         )
         return self.reader
 
     def open_stream(self, file_stream, **keywords):
         self.keywords, native_sheet_keywords = clean_keywords(keywords)
-        if self.reader_class is None:
-            self.reader_class = NEW_READERS.get_a_plugin(
+        reader_class = self.reader_class
+        if reader_class is None:
+            reader_class = NEW_READERS.get_a_plugin(
                 self.file_type, location="memory", library=self.library
             )
-        self.reader = self.reader_class(
+        self.reader = reader_class(
             file_stream, self.file_type, **native_sheet_keywords
         )
         return self.reader
