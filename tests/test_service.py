@@ -89,6 +89,15 @@ def test_leading_zeros_are_not_a_number(text):
     assert detect_float_value(text) is None
 
 
+def test_csv_leading_zeros_after_whitespace():
+    data = get_data(
+        None,
+        file_content='" 007"," +012 ","\t-001.20"," 0 "," -0.5 "," 42"\n',
+        file_type="csv",
+    )
+    assert data["csv"] == [[" 007", " +012 ", "\t-001.20", 0, -0.5, 42]]
+
+
 @pytest.mark.parametrize("text", ["0", "-0", "+0", "-10", "+100"])
 def test_signed_int_without_leading_zeros(text):
     assert detect_int_value(text) == int(text)
