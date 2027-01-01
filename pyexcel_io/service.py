@@ -52,7 +52,7 @@ def detect_date_value(cell_text):
 def detect_float_value(
     cell_text, pep_0515_off=True, ignore_nan_text=False, default_float_nan=None
 ):
-    digits = cell_text.lstrip("+-")
+    digits = cell_text.strip().lstrip("+-")
     should_we_skip_it = (
         digits.startswith("0") and digits.startswith("0.") is False
     )
@@ -83,7 +83,7 @@ def detect_float_value(
 
 
 def detect_int_value(cell_text, pep_0515_off=True):
-    digits = cell_text.lstrip("+-")
+    digits = cell_text.strip().lstrip("+-")
     if digits.startswith("0") and len(digits) > 1:
         return None
 

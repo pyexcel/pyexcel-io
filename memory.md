@@ -15,7 +15,7 @@ Read [AGENT.md](AGENT.md) for the mandatory memory workflow and existing changel
 
 ## Plugin registration and layout
 - CSV and TSV share `CSVSheetReader`, which applies type detection only to nonempty strings and preserves floats returned by `csv.reader` with `csv.QUOTE_NONNUMERIC`.
-- `service.detect_int_value` drops commas only when they group thousands (`1,234,567` or the Indian `12,34,567`), with an optional sign. Other text with commas, such as `12,50`, is left as it is. Text with leading zeros stays text, with or without a sign.
+- `service.detect_int_value` drops commas only when they group thousands (`1,234,567` or the Indian `12,34,567`), with an optional sign. Other text with commas, such as `12,50`, is left as it is. Integer and float detection check for leading zeros after surrounding whitespace and an optional sign, preserving the original text including whitespace.
 - CSV and TSV content and decoded BytesIO use `StringIO(newline="")`. UTF-8 mappings share the UTF-16/32 text wrapper so bare CR ends a record outside quotes.
 - `service.ods_date_value` uses the date portion of both dates and datetimes and always writes a four-digit year.
 - `service.time_value` requires the entire ODS time or duration to match, regardless of sign.
