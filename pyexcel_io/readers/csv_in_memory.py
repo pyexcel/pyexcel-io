@@ -47,17 +47,12 @@ class MemoryReader(IReader):
             writer = csv.writer(marker, **csv_format)
             writer.writerow([constants.SEPARATOR_FORMATTER % ""])
             self.__dialect = writer.dialect
-            # A matching last field of a longer row is still data.
-            separator = r"(?:^|(?<=%s))%s" % (
-                re.escape(self.__dialect.lineterminator),
-                re.escape(marker.getvalue()),
-            )
             file_stream.seek(0)
             content = file_stream.read()
             if isinstance(content, bytes):
                 encoding = keywords.get("encoding", "utf-8")
                 content = content.decode(skip_bom(encoding))
-            sheets = re.split(separator, content)
+            sheets = self.__split_sheets(content, marker.getvalue())
             self.content_array = [
                 self.__get_named_content(sheet) for sheet in sheets if sheet
             ]
@@ -66,14 +61,32 @@ class MemoryReader(IReader):
                 file_stream.seek(0)
             self.content_array = [NamedContent(self.file_type, file_stream)]
 
+    def __split_sheets(self, content, marker):
+        terminator = self.__dialect.lineterminator
+        if terminator not in ("\n", "\r\n", "\r"):
+            # csv.reader only knows the standard line breaks.
+            content = content.replace(terminator, "\n")
+            marker = marker.replace(terminator, "\n")
+
+        # Compare the raw record so a quoted marker can still be data.
+        # A physical line inside a multiline field is not a record.
+        stream = compact.StringIO(content, newline="")
+        sheet_start = row_start = 0
+        for _ in csv.reader(stream, self.__dialect):
+            row_end = stream.tell()
+            if content[row_start:row_end] == marker:
+                yield content[sheet_start:row_start]
+                sheet_start = row_end
+            row_start = row_end
+        yield content[sheet_start:]
+
     def __get_named_content(self, sheet):
-        if self.__dialect.lineterminator not in ("\n", "\r\n"):
-            # csv.reader only knows the standard line breaks
-            sheet = sheet.replace(self.__dialect.lineterminator, "\n")
-        stream = compact.StringIO(sheet)
+        stream = compact.StringIO(sheet, newline="")
         header = next(csv.reader(stream, self.__dialect))
         result = re.match(constants.SEPARATOR_MATCHER, header[0], re.DOTALL)
-        return NamedContent(result.group(1), compact.StringIO(stream.read()))
+        return NamedContent(
+            result.group(1), compact.StringIO(stream.read(), newline="")
+        )
 
     def read_sheet(self, index):
         reader = CSVinMemoryReader(self.content_array[index], **self.keywords)

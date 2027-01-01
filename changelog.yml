@@ -4,6 +4,12 @@ releases:
 - changes:
   - action: updated
     details:
+    - Keep sheet separator lines inside multiline CSV and TSV fields when reading multiple sheets from a stream.
+  version: 0.6.15
+  date: tbd
+- changes:
+  - action: updated
+    details:
     - Import a row into a SQL table when its last cells are missing.
     - Honor the requested encoding when writing CSVZ and TSVZ sheets.
     - Read a CSV cell with commas as an integer only when they group thousands, so 12,50 and 1,2,3 stay as text.
