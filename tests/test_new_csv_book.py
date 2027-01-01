@@ -526,6 +526,19 @@ def test_quoted_marker_is_data_with_unquoted_separators():
     }
 
 
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+@pytest.mark.parametrize("terminator", ["\r\n", "\n", "\r"])
+def test_sheet_separator_inside_multiline_field(file_type, terminator):
+    text = terminator.join(["start", "---pyexcel---", "end"])
+    data = {"Notes": [[1, text], [2, "next"]], "Totals": [[3]]}
+    stream = StringIO()
+    options = {"file_type": file_type, "lineterminator": terminator}
+    save_data(stream, data, **options)
+
+    result = get_data(stream, multiple_sheets=True, **options)
+    assert list(result.items()) == list(data.items())
+
+
 @pytest.mark.parametrize("line_break", ["\n", "\r\n", "\r"])
 def test_multiple_sheets_in_a_stream_keep_line_breaks_in_cells(line_break):
     data = {"a": [["x%sy" % line_break, 1]], "b": [[2]]}
