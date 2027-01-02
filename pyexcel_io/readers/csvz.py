@@ -52,7 +52,7 @@ class FileReader(IReader):
         if content:
             encoding = self.keywords.get("encoding")
             if encoding is None:
-                encoding = chardet.detect(content)["encoding"]
+                encoding = _detect_encoding(content)
             sheet = StringIO(content.decode(skip_bom(encoding)), newline="")
         else:
             sheet = StringIO()
@@ -64,6 +64,18 @@ class ContentReader(FileReader):
     def __init__(self, file_content, file_type, **keywords):
         io = BytesIO(file_content)
         super().__init__(io, file_type, **keywords)
+
+
+def _detect_encoding(content):
+    """Recognise utf-8, which is what the writer uses, before guessing."""
+    # bytes with NUL can be utf-16, plain ASCII bytes can be iso-2022-jp
+    if b"\0" not in content and not content.isascii():
+        try:
+            content.decode("utf-8")
+            return "utf-8"
+        except UnicodeDecodeError:
+            pass
+    return chardet.detect(content)["encoding"]
 
 
 def _get_sheet_name(filename):

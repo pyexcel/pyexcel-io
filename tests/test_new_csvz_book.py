@@ -3,6 +3,7 @@ import os
 import zipfile
 from unittest import TestCase
 
+import pytest
 import pyexcel_io.manager as manager
 from pyexcel_io import get_data, save_data
 from pyexcel_io.reader import Reader
@@ -143,6 +144,31 @@ def test_reading_from_memory_tsvz():
     zipreader.open_stream(io)
     data = zipreader.read_all()
     assert list(data["pyexcel_sheet1"]) == [[1, 2, 3]]
+
+
+@pytest.mark.parametrize("file_type", ["csvz", "tsvz"])
+@pytest.mark.parametrize("cell", ["5 \u20ac", "20 \u00b0C", "\U0001f44d"])
+def test_utf8_sheet_is_not_guessed(file_type, cell, monkeypatch):
+    # chardet 5.2.0 has such answers for short utf-8 texts
+    monkeypatch.setattr(
+        "chardet.detect", lambda _: {"encoding": "Windows-1252"}
+    )
+    io = manager.get_io(file_type)
+    save_data(io, {"Sheet 1": [["note"], [cell]]}, file_type=file_type)
+    data = get_data(io, file_type=file_type)
+    assert data["Sheet 1"] == [["note"], [cell]]
+
+
+def test_utf16_sheet_that_is_also_valid_utf8(monkeypatch):
+    monkeypatch.setattr("chardet.detect", lambda _: {"encoding": "utf-16-le"})
+    # the utf-16 bytes of these two characters are one utf-8 character
+    content = "id,name\n1,\u81ca\u7719\n".encode("utf-16-le")
+    content.decode("utf-8")
+    io = manager.get_io("csvz")
+    with zipfile.ZipFile(io, "w") as archive:
+        archive.writestr("Sheet 1.csv", content)
+    data = get_data(io, file_type="csvz")
+    assert data["Sheet 1"] == [["id", "name"], [1, "\u81ca\u7719"]]
 
 
 class TestMultipleSheet(TestCase):
