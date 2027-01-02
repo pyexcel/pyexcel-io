@@ -60,6 +60,12 @@ Obvious, you could do both at the same time:
 
 The pagination support is available across all pyexcel-io plugins.
 
+With the default filters and plain integer bounds supported by
+``itertools.islice``, a positive limit stops the reader before it requests
+the next row or cell from the plugin. Empty rows count towards the row limit
+even with ``skip_empty_rows=True``. A plugin may still buffer input or parse
+an entire CSV record. Custom row and column filters decide when to stop.
+
 .. testcode::
    :hide:
 
