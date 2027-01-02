@@ -25,7 +25,7 @@ class CSVFileWriter(ISheetWriter):
         filename,
         name,
         encoding="utf-8",
-        single_sheet_in_book=False,
+        single_sheet_in_book=None,
         sheet_index=None,
         **keywords
     ):
@@ -47,7 +47,11 @@ class CSVFileWriter(ISheetWriter):
         self.writer = self.get_writer()
 
     def get_writer(self):
-        if self._sheet_name != constants.DEFAULT_SHEET_NAME:
+        # save_data knows the book size. Direct writers may omit that hint.
+        if (
+            self._single_sheet_in_book is False
+            or self._sheet_name != constants.DEFAULT_SHEET_NAME
+        ):
             names = self._native_book.rsplit(".", 1)
             file_name = "%s%s%s%s%s.%s" % (
                 names[0],

@@ -6,7 +6,7 @@ from unittest import TestCase
 
 import pytest
 import pyexcel_io.manager as manager
-from pyexcel_io import get_data, save_data
+from pyexcel_io import get_data, constants, save_data
 from pyexcel_io.reader import Reader
 from pyexcel_io.writer import Writer
 from pyexcel_io._compact import OrderedDict
@@ -406,6 +406,19 @@ class TestTSVMemoryWriter(TestMemoryWriter):
            7\t8\t9
         """
     ).strip("\n")
+
+
+@pytest.mark.parametrize("file_type", ["csv", "tsv"])
+def test_default_sheet_name_in_multiple_files(tmp_path, file_type):
+    path = str(tmp_path / ("book." + file_type))
+    sheets = OrderedDict(
+        [(constants.DEFAULT_SHEET_NAME, [[4200]]), ("costs", [[950]])]
+    )
+    save_data(path, sheets)
+
+    assert get_data(path) == sheets
+    first = get_data(path, sheet_index=0)
+    assert first == {constants.DEFAULT_SHEET_NAME: [[4200]]}
 
 
 @pytest.mark.parametrize("file_type", ["csv", "tsv"])
