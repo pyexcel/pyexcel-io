@@ -130,14 +130,21 @@ def date_value(value):
 
 def time_value(value):
     """Convert ODS time values, keeping fractions to microsecond precision."""
-    results = re.fullmatch(r"-?PT(\d+)H(\d+)M(\d+)(?:\.(\d+))?S", value)
+    results = re.fullmatch(
+        r"-?PT(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)(?:\.(\d+))?S)?",
+        value,
+    )
     if results:
         negative = value.startswith("-")
-        hour = int(results.group(1))
-        minute = int(results.group(2))
-        second = int(results.group(3))
+        hour = int(results.group(1) or "0")
+        minute = int(results.group(2) or "0")
+        second = int(results.group(3) or "0")
         fraction = results.group(4) or ""
         microsecond = int(fraction.ljust(6, "0")[:6])
+        # Duration components can exceed a clock's minute/second limits.
+        minute_carry, second = divmod(second, 60)
+        hour_carry, minute = divmod(minute + minute_carry, 60)
+        hour += hour_carry
         if not negative and hour < 24:
             ret = datetime.time(hour, minute, second, microsecond)
         else:
