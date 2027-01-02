@@ -14,6 +14,7 @@ Read [AGENT.md](AGENT.md) for the mandatory memory workflow and existing changel
 - The shared ODS converters write negative durations with a leading minus sign. They read negative durations as `datetime.timedelta` and return `None` for values below `timedelta.min`.
 
 ## Plugin registration and layout
+- In multi-file CSV and TSV books every sheet gets an indexed filename, even when its name is `pyexcel_sheet1`. A single sheet uses the requested path.
 - CSV and TSV share `CSVSheetReader`, which applies type detection only to nonempty strings and preserves floats returned by `csv.reader` with `csv.QUOTE_NONNUMERIC`.
 - `service.detect_int_value` drops commas only when they group thousands (`1,234,567` or the Indian `12,34,567`), with an optional sign. Other text with commas, such as `12,50`, is left as it is. Text with leading zeros stays text, with or without a sign.
 - CSV and TSV content and decoded BytesIO use `StringIO(newline="")`. UTF-8 mappings share the UTF-16/32 text wrapper so bare CR ends a record outside quotes.
