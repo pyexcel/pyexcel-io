@@ -267,9 +267,56 @@ def test_time_value_rejects_trailing_text(text):
     assert time_value(text) is None
 
 
-def test_time_value_positive_overflow():
+@pytest.mark.parametrize(
+    "compact, expanded, expected",
+    [
+        ("PT0S", "PT00H00M00S", time(0)),
+        ("PT30M", "PT00H30M00S", time(0, 30)),
+        ("PT1H", "PT01H00M00S", time(1)),
+        ("PT1H2M", "PT01H02M00S", time(1, 2)),
+        ("PT1H3.5S", "PT01H00M03.5S", time(1, 0, 3, 500000)),
+        ("PT2M3.5S", "PT00H02M03.5S", time(0, 2, 3, 500000)),
+        ("PT0.000001S", "PT00H00M00.000001S", time(0, 0, 0, 1)),
+        ("PT25H", "PT25H00M00S", timedelta(hours=25)),
+        ("-PT0S", "-PT00H00M00S", timedelta(0)),
+        ("-PT30M", "-PT00H30M00S", -timedelta(minutes=30)),
+        ("-PT0.5S", "-PT00H00M00.5S", -timedelta(milliseconds=500)),
+        ("-PT23999999976H", "-PT23999999976H00M00S", timedelta.min),
+        ("-PT24000000000H", "-PT24000000000H00M00S", None),
+    ],
+)
+def test_time_value_omitted_zero_components(compact, expanded, expected):
+    assert time_value(expanded) == expected
+    assert time_value(compact) == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("PT90M", time(1, 30)),
+        ("PT0H90M0S", time(1, 30)),
+        ("PT120.5S", time(0, 2, 0, 500000)),
+        ("PT23H60M", timedelta(days=1)),
+        ("PT86400S", timedelta(days=1)),
+        ("-PT90M", -timedelta(minutes=90)),
+    ],
+)
+def test_time_value_normalizes_minutes_and_seconds(text, expected):
+    assert time_value(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["PT", "-PT", "PT1M2H", "PT1H2H", "PT30Mtrailing", "PT0.5S\n"],
+)
+def test_time_value_rejects_malformed_compact_forms(text):
+    assert time_value(text) is None
+
+
+@pytest.mark.parametrize("text", ["PT24000000000H00M00S", "PT24000000000H"])
+def test_time_value_positive_overflow(text):
     with pytest.raises(OverflowError):
-        time_value("PT24000000000H00M00S")
+        time_value(text)
 
 
 @pytest.mark.parametrize(
