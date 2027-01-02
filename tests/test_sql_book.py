@@ -4,7 +4,9 @@ import datetime
 import platform
 from unittest import TestCase
 
+import pytest
 from sqlalchemy import (
+    event,
     Date,
     Float,
     Column,
@@ -15,6 +17,7 @@ from sqlalchemy import (
     create_engine,
 )
 from sqlalchemy.orm import backref, relationship, sessionmaker
+from pyexcel_io import save_data
 from pyexcel_io.reader import EncapsulatedSheetReader
 from pyexcel_io._compact import OrderedDict
 from pyexcel_io.database.common import (
@@ -512,6 +515,30 @@ class TestZeroRead(TestCase):
         mysession.close()
 
 
+class TestShortRows(TestCase):
+    def setUp(self):
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+
+    def test_missing_cells_are_empty(self):
+        mysession = Session()
+        importer = SQLTableImporter(mysession)
+        adapter = SQLTableImportAdapter(Pyexcel)
+        adapter.column_names = ["id", "name", "weight", "birth"]
+        importer.append(adapter)
+        rows = [[1, "Adam", 11.25, datetime.date(2014, 11, 11)], [2, "Smith"]]
+        save_data(importer, {adapter.get_name(): rows}, file_type="sql")
+        results = QuerysetsReader(
+            mysession.query(Pyexcel).order_by(Pyexcel.id).all(),
+            ["id", "name", "weight", "birth"],
+        ).to_array()
+        assert list(results)[1:] == [
+            [1, "Adam", 11.25, "2014-11-11"],
+            [2, "Smith", None, None],
+        ]
+        mysession.close()
+
+
 class TestNoAutoCommit(TestCase):
     def setUp(self):
         Base.metadata.drop_all(engine)
@@ -582,3 +609,28 @@ def read_all(reader):
     for index, sheet in enumerate(reader.content_array):
         result.update({sheet.name: reader.read_sheet(index).to_array()})
     return result
+
+
+@pytest.mark.parametrize(
+    "bulk_size, commits", [(2, 3), (1000, 1), (float("inf"), 1)]
+)
+def test_bulk_size_of_save_data(bulk_size, commits):
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    mysession = Session()
+    committed = []
+    event.listen(mysession, "after_commit", committed.append)
+    importer = SQLTableImporter(mysession)
+    adapter = SQLTableImportAdapter(Pyexcel)
+    adapter.column_names = ["id", "name"]
+    importer.append(adapter)
+    rows = [[index, "Adam %d" % index] for index in range(5)]
+    save_data(
+        importer,
+        {adapter.get_name(): rows},
+        file_type="sql",
+        bulk_size=bulk_size,
+    )
+    assert len(committed) == commits
+    assert mysession.query(Pyexcel).count() == 5
+    mysession.close()

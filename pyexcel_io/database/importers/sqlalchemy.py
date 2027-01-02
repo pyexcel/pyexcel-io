@@ -57,7 +57,9 @@ class SQLTableWriter(ISheetWriter):
                 if index in self.adapter.column_name_mapping_dict:
                     another_new_array.append(element)
             new_array = another_new_array
-        row = dict(zip(self.adapter.column_names, new_array))
+        # the empty cells at the end of a row may be missing
+        row = dict.fromkeys(self.adapter.column_names)
+        row.update(zip(self.adapter.column_names, new_array))
         obj = None
         if self.adapter.row_initializer:
             # allow initinalizer to return None
@@ -84,13 +86,17 @@ class SQLBookWriter(IWriter):
     def __init__(self, file_content, _, auto_commit=True, **keywords):
         self.__importer = file_content
         self.__auto_commit = auto_commit
+        self.__bulk_size = keywords.get("bulk_size", 1000)
 
     def create_sheet(self, sheet_name):
         sheet_writer = None
         adapter = self.__importer.get(sheet_name)
         if adapter:
             sheet_writer = SQLTableWriter(
-                self.__importer, adapter, auto_commit=self.__auto_commit
+                self.__importer,
+                adapter,
+                auto_commit=self.__auto_commit,
+                bulk_size=self.__bulk_size,
             )
         else:
             raise Exception(
